@@ -1,0 +1,56 @@
+@model List<ThreeHAutoWMS.ViewModels.RackZoneViewModel>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    @foreach (var z in Model)
+    {
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-sky-50 text-brand-primary flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid @z.Icon"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-sm sm:text-base text-slate-900">@z.Title</h3>
+                        <p class="text-xs text-slate-500">@z.Description</p>
+                    </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-xs shrink-0">
+                    @z.Items.Count SKU
+                </span>
+            </div>
+
+            <div class="space-y-1.5">
+                <div class="flex justify-between text-xs">
+                    <span class="text-slate-500 font-medium">Mức lưu trữ kệ (@z.TotalUnits / @z.Capacity đơn vị)</span>
+                    <span class="font-bold text-brand-primary">@z.FillPercentage%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="bg-brand-primary h-full rounded-full" style="width: @(Math.Max(8, z.FillPercentage))%"></div>
+                </div>
+            </div>
+
+            <div class="divide-y divide-slate-100 border-t border-slate-100 pt-2">
+                @if (!z.Items.Any())
+                {
+                    <div class="py-4 text-center text-xs text-slate-400">Chưa có vật tư nào được xếp vào @z.ZoneId.</div>
+                }
+                else
+                {
+                    foreach (var it in z.Items)
+                    {
+                        <div class="py-2 flex items-center justify-between text-xs gap-2">
+                            <div class="min-w-0">
+                                <span class="font-mono font-bold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded mr-1.5">@it.Location</span>
+                                <span class="font-semibold text-slate-800 truncate">@it.Name</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 @it.StockBadgeClass">
+                                @it.Qty @it.Unit
+                            </span>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>
+

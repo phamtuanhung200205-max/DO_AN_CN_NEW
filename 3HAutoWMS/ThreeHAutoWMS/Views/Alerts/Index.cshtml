@@ -1,0 +1,74 @@
+@model List<ThreeHAutoWMS.ViewModels.AlertItemViewModel>
+
+<div class="space-y-5">
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-lg bg-amber-500 text-white flex items-center justify-center text-lg shrink-0">
+                <i class="fa-solid fa-bell"></i>
+            </div>
+            <div>
+                <h3 class="font-black text-sm text-amber-950 uppercase">Danh Sách Vật Tư Chạm Ngưỡng Cảnh Báo Định Mức</h3>
+                <p class="text-xs text-amber-800 mt-0.5">
+                    Các mã phụ tùng và thiết bị dưới đây có số lượng tồn thực tế thấp hơn hoặc bằng định mức tối thiểu (Min Stock). Thủ kho cần lập kế hoạch đặt hàng hoặc nhập bổ sung.
+                </p>
+            </div>
+        </div>
+        <button type="button" onclick="openTransactionModal('IN')"
+                class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-lg text-xs font-bold shrink-0 shadow-xs transition">
+            <i class="fa-solid fa-cart-flatbed mr-1"></i> Nhập Bổ Sung Ngay
+        </button>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="bg-slate-800 text-white uppercase text-[11px]">
+                        <th class="py-3 px-4 font-bold">Mã SKU / OEM</th>
+                        <th class="py-3 px-4 font-bold">Tên Vật Tư / Phụ Tùng</th>
+                        <th class="py-3 px-4 font-bold">Vị trí kệ</th>
+                        <th class="py-3 px-4 font-bold text-center">Tồn hiện tại</th>
+                        <th class="py-3 px-4 font-bold text-center">Định mức tối thiểu</th>
+                        <th class="py-3 px-4 font-bold text-center">Số lượng cần nhập</th>
+                        <th class="py-3 px-4 font-bold">Nhà cung cấp / Hãng</th>
+                        <th class="py-3 px-4 font-bold text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="8" class="py-10 text-center text-slate-500">
+                                <i class="fa-solid fa-circle-check text-2xl text-emerald-500 block mb-2"></i>
+                                Không có mã vật tư nào dưới định mức tối thiểu.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var alert in Model)
+                        {
+                            var item = alert.Item;
+                            <tr class="hover:bg-amber-50/40">
+                                <td class="py-3 px-4 font-mono font-bold text-brand-primary">@item.Code</td>
+                                <td class="py-3 px-4 font-bold text-slate-900">@item.Name</td>
+                                <td class="py-3 px-4 font-mono text-slate-700">@item.Location (@item.Zone)</td>
+                                <td class="py-3 px-4 text-center font-black @(item.Qty == 0 ? "text-red-600" : "text-amber-600")">@item.Qty @item.Unit</td>
+                                <td class="py-3 px-4 text-center text-slate-600 font-semibold">@item.MinQty @item.Unit</td>
+                                <td class="py-3 px-4 text-center font-black text-emerald-600">+@alert.RecommendedOrderQty @item.Unit</td>
+                                <td class="py-3 px-4 text-slate-700 uppercase font-semibold">@item.Brand</td>
+                                <td class="py-3 px-4 text-center">
+                                    <button type="button" onclick="openTransactionModal('IN', '@item.Id')"
+                                            class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-xs">
+                                        + Nhập kho
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+

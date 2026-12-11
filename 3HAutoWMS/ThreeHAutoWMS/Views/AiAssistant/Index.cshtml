@@ -1,0 +1,662 @@
+@model ThreeHAutoWMS.ViewModels.AiAssistantViewModel
+@{
+    string FormatVnd(decimal amount) => string.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:N0} đ", amount);
+
+    var scoreColor = Model.HealthScore >= 85
+        ? "text-emerald-400"
+        : (Model.HealthScore >= 65 ? "text-amber-400" : "text-red-400");
+
+    var barColor = Model.HealthScore >= 85
+        ? "bg-emerald-400"
+        : (Model.HealthScore >= 65 ? "bg-amber-400" : "bg-red-500");
+}
+
+<div class="space-y-6">
+
+    <!-- ================= AI HEADER & HEALTH SCORE BANNER ================= -->
+    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-navy via-slate-900 to-brand-dark text-white p-5 sm:p-7 shadow-lg border border-sky-500/20">
+        <div class="absolute -top-20 -right-20 w-72 h-72 bg-sky-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+
+            <div class="lg:col-span-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-robot"></i> CHỨC NĂNG PHỤ TRỢ THÔNG MINH
+                    </span>
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px] font-semibold">
+                        <i class="fa-solid fa-microchip mr-1"></i> @Model.EngineLabel
+                    </span>
+                    <span class="text-[11px] text-slate-400 font-mono">
+                        Phân tích lúc: @Model.AnalyzedAt.ToString("dd/MM/yyyy HH:mm:ss")
+                    </span>
+                </div>
+
+                <h2 class="text-xl sm:text-2xl font-black tracking-tight">
+                    TRỢ LÝ AI THEO DÕI, CẢNH BÁO &amp; TƯ VẤN NHẬP XUẤT KHO 3H AUTO
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
+                    @Model.HealthSummary
+                </p>
+
+                <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                    <a asp-controller="AiAssistant" asp-action="Index"
+                       class="px-3.5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow transition">
+                        <i class="fa-solid fa-arrows-rotate"></i> Quét &amp; Phân tích lại kho
+                    </a>
+                    <button type="button" onclick="sendQuickPrompt('Lập kế hoạch nhập hàng ưu tiên và tính tổng ngân sách')"
+                            class="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-wand-magic-sparkles text-sky-300"></i> Hỏi AI kế hoạch nhập hàng
+                    </button>
+                    <button type="button" onclick="sendQuickPrompt('Phân tích các mặt hàng tồn cao, vốn đọng và tư vấn xuất kho')"
+                            class="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-chart-line text-amber-300"></i> Tư vấn điều phối xuất &amp; vốn đọng
+                    </button>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <button type="button" onclick="openGeminiSettingsModal()"
+                                class="px-3.5 py-2 rounded-lg @(Model.IsGeminiEnabled ? "bg-emerald-500/25 hover:bg-emerald-500/35 border-emerald-400/40 text-emerald-200" : "bg-indigo-500/30 hover:bg-indigo-500/45 border-indigo-400/40 text-indigo-100") border text-xs font-bold inline-flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-key"></i>
+                            @(Model.IsGeminiEnabled ? $"Gemini API: Đã bật ({Model.CurrentModel})" : "Cấu hình Google Gemini API")
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Điểm Sức khỏe Kho (AI Health Score) -->
+            <div class="lg:col-span-4">
+                <div class="bg-slate-950/60 backdrop-blur-md rounded-xl p-5 border border-sky-400/20 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase text-slate-300">Chỉ Số Sức Khỏe Kho (AI)</span>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded bg-white/10 @scoreColor">@Model.HealthGrade</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-4xl font-black @scoreColor">@Model.HealthScore</span>
+                        <span class="text-sm text-slate-400 font-bold">/ 100 điểm</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="@barColor h-full rounded-full transition-all duration-700" style="width: @(Model.HealthScore)%"></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-center text-[11px]">
+                        <div>
+                            <div class="font-black text-red-400 text-base">@Model.CriticalAlertCount</div>
+                            <div class="text-slate-400">Khẩn cấp</div>
+                        </div>
+                        <div>
+                            <div class="font-black text-amber-400 text-base">@Model.WarningAlertCount</div>
+                            <div class="text-slate-400">Cảnh báo</div>
+                        </div>
+                        <div>
+                            <div class="font-black text-sky-400 text-base">@Model.InfoAlertCount</div>
+                            <div class="text-slate-400">Tối ưu vốn</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================= 4 THẺ TỔNG HỢP PHÂN TÍCH AI ================= -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+            <div class="text-[11px] font-bold text-slate-500 uppercase">Mã Cần Nhập Đề Xuất</div>
+            <div class="text-2xl font-black text-brand-primary mt-1">@Model.ReorderRecommendations.Count <span class="text-xs font-semibold text-slate-500">mã SKU</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">Ưu tiên xử lý theo mức độ cạn kho</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+            <div class="text-[11px] font-bold text-slate-500 uppercase">Dự Trù Ngân Sách Nhập</div>
+            <div class="text-xl font-black text-emerald-600 mt-1 truncate">@FormatVnd(Model.TotalEstimatedImportBudget)</div>
+            <div class="text-[11px] text-slate-500 mt-1">Tính theo giá vốn hiện hành</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+            <div class="text-[11px] font-bold text-slate-500 uppercase">Tổng Giá Trị Đang Lưu Kho</div>
+            <div class="text-xl font-black text-slate-900 mt-1 truncate">@FormatVnd(Model.TotalInventoryValue)</div>
+            <div class="text-[11px] text-slate-500 mt-1">@Model.TotalSku SKU • @Model.TotalUnits đơn vị tồn</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+            <div class="text-[11px] font-bold text-slate-500 uppercase">Tín Hiệu Điều Phối Xuất</div>
+            <div class="text-2xl font-black text-amber-600 mt-1">@Model.OutboundInsights.Count <span class="text-xs font-semibold text-slate-500">gợi ý</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">Tồn cao, vốn đọng &amp; xuất mạnh</div>
+        </div>
+    </div>
+
+    <!-- ================= KHỐI CHÍNH: CẢNH BÁO / TƯ VẤN (TRÁI) & CHAT AI (PHẢI) ================= -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+        <!-- CỘT TRÁI (7/12): CẢNH BÁO THÔNG MINH & KẾ HOẠCH NHẬP/XUẤT -->
+        <div class="xl:col-span-7 space-y-6">
+
+            <!-- 1. Cảnh báo thông minh từ AI -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div>
+                        <h3 class="font-black text-sm sm:text-base text-slate-900 uppercase flex items-center gap-2">
+                            <i class="fa-solid fa-bell text-amber-500"></i> Cảnh Báo Theo Dõi Kho Thông Minh
+                        </h3>
+                        <p class="text-xs text-slate-500">AI tự động phát hiện bất thường tồn kho và đề xuất hành động xử lý ngay</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">
+                        @Model.Alerts.Count cảnh báo
+                    </span>
+                </div>
+
+                @if (!Model.Alerts.Any())
+                {
+                    <div class="py-8 text-center text-xs text-slate-500">
+                        <i class="fa-solid fa-shield-heart text-3xl text-emerald-500 block mb-2"></i>
+                        Không phát hiện bất thường nào. Kho 3H AUTO đang ở trạng thái tối ưu!
+                    </div>
+                }
+                else
+                {
+                    <div class="space-y-3">
+                        @foreach (var alert in Model.Alerts)
+                        {
+                            var isCritical = alert.Severity == "CRITICAL";
+                            var isWarning = alert.Severity == "WARNING";
+                            var cardClass = isCritical
+                                ? "bg-red-50/70 border-red-200"
+                                : (isWarning ? "bg-amber-50/70 border-amber-200" : "bg-sky-50/70 border-sky-200");
+                            var badgeClass = isCritical
+                                ? "bg-red-600 text-white"
+                                : (isWarning ? "bg-amber-500 text-white" : "bg-brand-primary text-white");
+                            var badgeLabel = isCritical ? "KHẨN CẤP" : (isWarning ? "CẢNH BÁO" : "TỐI ƯU");
+
+                            <div class="rounded-xl border p-4 @cardClass space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase @badgeClass">@badgeLabel</span>
+                                        <span class="text-[11px] font-bold text-slate-600">@alert.Category</span>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(alert.ProductId) && !string.IsNullOrWhiteSpace(alert.SuggestedActionType))
+                                    {
+                                        var isInAction = alert.SuggestedActionType == "IN";
+                                        var btnClass = isInAction
+                                            ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                            : "bg-amber-600 hover:bg-amber-700 text-white";
+                                        var noteText = isInAction
+                                            ? $"Nhập bổ sung theo đề xuất AI ({alert.Category})"
+                                            : "Điều phối xuất giảm tồn cao theo tư vấn AI";
+
+                                        <button type="button"
+                                                onclick="openTransactionModal('@alert.SuggestedActionType', '@alert.ProductId', @alert.SuggestedQty, '@(alert.SuggestedPartner?.Replace("'", "\\'"))', '@noteText')"
+                                                class="px-3 py-1.5 rounded-lg text-[11px] font-bold shadow-xs transition inline-flex items-center gap-1 @btnClass">
+                                            <i class="fa-solid @(isInAction ? "fa-arrow-down" : "fa-arrow-up")"></i>
+                                            @(isInAction ? $"Áp dụng Nhập +{alert.SuggestedQty}" : $"Điều phối Xuất -{alert.SuggestedQty}")
+                                        </button>
+                                    }
+                                </div>
+                                <div class="font-bold text-xs sm:text-sm text-slate-900">@alert.Title</div>
+                                <p class="text-xs text-slate-700">@alert.Description</p>
+                                <div class="text-xs font-semibold text-slate-900 bg-white/80 px-3 py-2 rounded-lg border border-slate-200/80">
+                                    <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i> @alert.Recommendation
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- 2. Bảng Kế hoạch Tư vấn Nhập kho (Reorder Plan) -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-black text-sm sm:text-base text-slate-900 uppercase flex items-center gap-2">
+                            <i class="fa-solid fa-cart-flatbed text-emerald-600"></i> Kế Hoạch Tư Vấn Nhập Kho Đề Xuất
+                        </h3>
+                        <p class="text-xs text-slate-500">Tính toán tự động dựa trên tồn thực tế, định mức Min và lịch sử xuất kho</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] uppercase font-bold text-slate-400">Tổng dự trù</div>
+                        <div class="text-sm font-black text-emerald-600">@FormatVnd(Model.TotalEstimatedImportBudget)</div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-800 text-white uppercase text-[11px]">
+                                <th class="py-2.5 px-3 font-bold">Ưu tiên</th>
+                                <th class="py-2.5 px-3 font-bold">Vật tư / Phụ tùng</th>
+                                <th class="py-2.5 px-3 font-bold text-center">Tồn / Min</th>
+                                <th class="py-2.5 px-3 font-bold text-center">AI Đề xuất</th>
+                                <th class="py-2.5 px-3 font-bold text-right">Dự trù vốn</th>
+                                <th class="py-2.5 px-3 font-bold text-center">Thực hiện</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            @if (!Model.ReorderRecommendations.Any())
+                            {
+                                <tr>
+                                    <td colspan="6" class="py-8 text-center text-slate-400">Tất cả vật tư đang đạt định mức an toàn.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var rec in Model.ReorderRecommendations)
+                                {
+                                    var pClass = rec.Priority == "KHẨN CẤP"
+                                        ? "bg-red-100 text-red-700 border-red-200"
+                                        : (rec.Priority == "CAO" ? "bg-amber-100 text-amber-800 border-amber-200" : "bg-sky-100 text-brand-primary border-sky-200");
+
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="py-3 px-3">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black border @pClass">@rec.Priority</span>
+                                        </td>
+                                        <td class="py-3 px-3">
+                                            <div class="font-bold text-slate-900 line-clamp-1">@rec.ProductName</div>
+                                            <div class="text-[10px] text-slate-500">
+                                                <span class="font-mono font-bold text-brand-primary">@rec.ProductCode</span> • NCC: <strong>@rec.SuggestedSupplier</strong>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 px-3 text-center font-bold @(rec.CurrentQty == 0 ? "text-red-600" : "text-amber-600")">
+                                            @rec.CurrentQty / @rec.MinQty
+                                        </td>
+                                        <td class="py-3 px-3 text-center font-black text-emerald-600">
+                                            +@rec.RecommendedImportQty @rec.Unit
+                                        </td>
+                                        <td class="py-3 px-3 text-right font-bold text-slate-800">
+                                            @FormatVnd(rec.EstimatedBudget)
+                                        </td>
+                                        <td class="py-3 px-3 text-center">
+                                            <button type="button"
+                                                    onclick="openTransactionModal('IN', '@rec.ProductId', @rec.RecommendedImportQty, '@rec.SuggestedSupplier.Replace("'", "\\'")', 'Nhập bổ sung theo kế hoạch tư vấn AI')"
+                                                    class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition">
+                                                + Nhập AI
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 3. Phân tích Xuất kho & Vốn đọng -->
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3">
+                <div class="pb-3 border-b border-slate-100">
+                    <h3 class="font-black text-sm sm:text-base text-slate-900 uppercase flex items-center gap-2">
+                        <i class="fa-solid fa-arrows-turn-right text-brand-primary"></i> Tư Vấn Điều Phối Xuất Kho &amp; Vốn Tồn
+                    </h3>
+                    <p class="text-xs text-slate-500">Nhận diện các mã xuất kho thường xuyên và mã tồn kho cao cần tối ưu vòng quay vốn</p>
+                </div>
+
+                <div class="divide-y divide-slate-100">
+                    @foreach (var ins in Model.OutboundInsights)
+                    {
+                        var isOver = ins.AdviceType.Contains("Tồn cao");
+                        <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono font-bold text-brand-primary">@ins.ProductCode</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold @(isOver ? "bg-purple-100 text-purple-700" : "bg-sky-100 text-brand-primary")">@ins.AdviceType</span>
+                                </div>
+                                <div class="font-bold text-slate-900 mt-0.5">@ins.ProductName</div>
+                                <div class="text-slate-600 mt-0.5">@ins.AdviceNote</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="font-black text-slate-900">@FormatVnd(ins.StockValue)</div>
+                                <div class="text-[11px] text-slate-500">Tồn: @ins.CurrentQty @ins.Unit • Xuất: @ins.OutboundUnits</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+        </div>
+
+        <!-- CỘT PHẢI (5/12): KHUNG CHAT HỎI - ĐÁP TRỢ LÝ AI KHO -->
+        <div class="xl:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col xl:sticky xl:top-20" style="min-height: 600px; max-height: 78vh;">
+            <div class="bg-gradient-to-r from-brand-navy to-brand-primary p-4 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-robot text-sky-300"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-sm uppercase tracking-wide">Chat Với Trợ Lý AI 3H AUTO</h3>
+                        <p class="text-[11px] text-sky-200">Hỏi trực tiếp số liệu tồn kho, cảnh báo &amp; tư vấn nhập xuất</p>
+                    </div>
+                </div>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" title="AI sẵn sàng"></span>
+            </div>
+
+            <!-- Nút Câu hỏi gợi ý nhanh -->
+            <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-1.5">
+                <button type="button" onclick="sendQuickPrompt('Tình hình sức khỏe kho hôm nay thế nào?')"
+                        class="px-2.5 py-1 rounded-full bg-white hover:bg-sky-50 hover:text-brand-primary border border-slate-200 text-[11px] font-semibold text-slate-700 transition">
+                    📊 Tổng quan kho
+                </button>
+                <button type="button" onclick="sendQuickPrompt('Nên nhập mặt hàng nào gấp và ngân sách bao nhiêu?')"
+                        class="px-2.5 py-1 rounded-full bg-white hover:bg-sky-50 hover:text-brand-primary border border-slate-200 text-[11px] font-semibold text-slate-700 transition">
+                    📦 Tư vấn nhập gấp
+                </button>
+                <button type="button" onclick="sendQuickPrompt('Xem toàn bộ cảnh báo hàng hết và sắp hết')"
+                        class="px-2.5 py-1 rounded-full bg-white hover:bg-sky-50 hover:text-brand-primary border border-slate-200 text-[11px] font-semibold text-slate-700 transition">
+                    🚨 Cảnh báo tồn
+                </button>
+                <button type="button" onclick="sendQuickPrompt('Phân tích mặt hàng vốn đọng và tư vấn xuất kho')"
+                        class="px-2.5 py-1 rounded-full bg-white hover:bg-sky-50 hover:text-brand-primary border border-slate-200 text-[11px] font-semibold text-slate-700 transition">
+                    💰 Vốn đọng &amp; xuất
+                </button>
+                <button type="button" onclick="sendQuickPrompt('Tra cứu phụ tùng cho xe Toyota Vios')"
+                        class="px-2.5 py-1 rounded-full bg-white hover:bg-sky-50 hover:text-brand-primary border border-slate-200 text-[11px] font-semibold text-slate-700 transition">
+                    🔍 Tra phụ tùng Vios
+                </button>
+                <button type="button" onclick="sendQuickPrompt('Danh sách nhà cung cấp hiện tại')"
+                        class="px-2.5 py-1 rounded-full bg-white hover:bg-sky-50 hover:text-brand-primary border border-slate-200 text-[11px] font-semibold text-slate-700 transition">
+                    🚚 Nhà cung cấp
+                </button>
+            </div>
+
+            <!-- Vùng hiển thị tin nhắn -->
+            <div id="aiChatMessages" class="flex-1 p-4 space-y-3 overflow-y-auto custom-scroll bg-slate-50/50 text-xs">
+                <div class="flex items-start gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-brand-navy text-sky-400 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-none p-3.5 shadow-xs space-y-1.5 max-w-[88%]">
+                        <div class="font-bold text-brand-primary">Trợ lý AI Kho 3H AUTO</div>
+                        <p class="text-slate-700 leading-relaxed">
+                            Xin chào! Tôi đã quét dữ liệu trực tiếp từ <strong>SQL Server (3HAutoWMS)</strong>:
+                            hiện có <strong class="text-red-600">@Model.CriticalAlertCount mã hết hàng</strong> và
+                            <strong class="text-amber-600">@Model.WarningAlertCount mã dưới định mức</strong>.
+                        </p>
+                        <p class="text-slate-600">
+                            Hãy chọn một gợi ý phía trên hoặc gõ câu hỏi (VD: <em>"Nên nhập hàng gì?"</em>, <em>"Kiểm tra mã SN856P"</em>, <em>"Phụ tùng xe Mazda"</em>)...
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form gửi câu hỏi -->
+            <form id="aiChatForm" onsubmit="handleAiChatSubmit(event)" class="p-3 bg-white border-t border-slate-200">
+                @Html.AntiForgeryToken()
+                <div class="flex items-center gap-2">
+                    <input id="aiChatInput" type="text" required autocomplete="off"
+                           placeholder="Nhập câu hỏi tư vấn nhập/xuất, tra mã OEM, dòng xe..."
+                           class="flex-1 px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-sky-100">
+                    <button id="aiChatSubmitBtn" type="submit"
+                            class="px-4 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition shrink-0">
+                        <i class="fa-solid fa-paper-plane"></i> Gửi
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+
+</div>
+
+@if (User.IsInRole("Admin"))
+{
+<!-- ================= MODAL CẤU HÌNH GOOGLE GEMINI API ================= -->
+<div id="geminiSettingsModal"
+     class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-100">
+        <div class="bg-gradient-to-r from-brand-navy via-indigo-900 to-brand-primary p-5 text-white flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-wand-magic-sparkles text-sky-300"></i>
+                </div>
+                <div>
+                    <h3 class="font-black text-base uppercase tracking-wide">Chế Độ Google Gemini AI (Nâng Cao)</h3>
+                    <p class="text-xs text-sky-200">Kết nối LLM thực với dữ liệu SQL Server 3HAutoWMS theo thời gian thực</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeGeminiSettingsModal()"
+                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form id="geminiSettingsForm" asp-controller="AiAssistant" asp-action="SaveSettings" method="post" class="p-6 space-y-4">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="geminiClearKeyInput" name="ClearKey" value="false" />
+
+            <!-- Trạng thái hiện tại -->
+            <div class="rounded-xl p-3.5 text-xs border @(Model.IsGeminiEnabled ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-slate-50 border-slate-200 text-slate-700")">
+                <div class="flex items-center justify-between">
+                    <span class="font-bold">Trạng thái hiện tại:</span>
+                    <span class="px-2 py-0.5 rounded-full font-bold text-[10px] @(Model.IsGeminiEnabled ? "bg-emerald-600 text-white" : "bg-slate-600 text-white")">
+                        @(Model.IsGeminiEnabled ? "ĐANG BẬT GEMINI API" : "LOCAL AI ENGINE")
+                    </span>
+                </div>
+                @if (Model.IsGeminiEnabled)
+                {
+                    <div class="mt-1 font-mono text-[11px] text-emerald-800">
+                        Key đã lưu: <strong>@Model.MaskedApiKey</strong> • Model: <strong>@Model.CurrentModel</strong>
+                    </div>
+                }
+                else
+                {
+                    <p class="mt-1 text-[11px] text-slate-600">
+                        Chưa gắn API Key. Lấy miễn phí tại
+                        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="font-bold text-brand-primary underline">Google AI Studio (aistudio.google.com/apikey)</a>
+                        rồi dán vào ô bên dưới.
+                    </p>
+                }
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Google Gemini API Key</label>
+                <div class="relative">
+                    <i class="fa-solid fa-key absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input id="geminiApiKeyInput" name="ApiKey" type="password" autocomplete="off"
+                           placeholder="@(Model.IsGeminiEnabled ? "Để trống để giữ nguyên key hiện tại, hoặc dán key mới..." : "AIzaSy...")"
+                           class="w-full pl-9 pr-10 py-2.5 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary">
+                    <button type="button" onclick="toggleGeminiKeyVisibility()"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs"
+                            title="Hiện / Ẩn API Key">
+                        <i id="geminiKeyEyeIcon" class="fa-solid fa-eye"></i>
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Key được lưu cục bộ tại <code class="font-mono">App_Data/ai_settings.json</code> và có hiệu lực ngay lập tức.</p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Chọn Model Gemini</label>
+                <select id="geminiModelSelect" name="Model"
+                        class="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary bg-white font-semibold">
+                    <option value="gemini-2.5-flash" selected="@(Model.CurrentModel == "gemini-2.5-flash")">gemini-2.5-flash (Khuyên dùng — nhanh &amp; miễn phí)</option>
+                    <option value="gemini-2.5-pro" selected="@(Model.CurrentModel == "gemini-2.5-pro")">gemini-2.5-pro (Phân tích sâu &amp; lập kế hoạch chi tiết)</option>
+                    <option value="gemini-2.0-flash" selected="@(Model.CurrentModel == "gemini-2.0-flash")">gemini-2.0-flash (Ổn định, tốc độ cao)</option>
+                </select>
+            </div>
+
+            <!-- Kết quả kiểm tra kết nối -->
+            <div id="geminiTestResult" class="hidden rounded-lg p-3 text-xs font-medium border"></div>
+
+            <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btnTestGemini" onclick="testGeminiConnection()"
+                            class="px-3.5 py-2 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-plug-circle-check"></i> Kiểm tra kết nối
+                    </button>
+                    @if (Model.IsGeminiEnabled)
+                    {
+                        <button type="button" onclick="clearGeminiKeyAndSubmit()"
+                                class="px-3 py-2 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition">
+                            Xóa Key
+                        </button>
+                    }
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeGeminiSettingsModal()"
+                            class="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold transition">
+                        Đóng
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 rounded-lg bg-brand-primary hover:bg-brand-dark text-white text-xs font-bold shadow flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-floppy-disk"></i> Lưu Cấu Hình
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+}
+
+@section Scripts {
+<script>
+    const aiChatHistory = [];
+
+    function openGeminiSettingsModal() {
+        const modal = document.getElementById('geminiSettingsModal');
+        document.getElementById('geminiClearKeyInput').value = 'false';
+        const res = document.getElementById('geminiTestResult');
+        res.classList.add('hidden');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeGeminiSettingsModal() {
+        const modal = document.getElementById('geminiSettingsModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    function toggleGeminiKeyVisibility() {
+        const input = document.getElementById('geminiApiKeyInput');
+        const icon = document.getElementById('geminiKeyEyeIcon');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.className = 'fa-solid fa-eye-slash';
+        } else {
+            input.type = 'password';
+            icon.className = 'fa-solid fa-eye';
+        }
+    }
+
+    function clearGeminiKeyAndSubmit() {
+        if (!confirm('Xóa Gemini API Key và chuyển về chế độ Local AI Engine?')) return;
+        document.getElementById('geminiClearKeyInput').value = 'true';
+        document.getElementById('geminiSettingsForm').submit();
+    }
+
+    async function testGeminiConnection() {
+        const btn = document.getElementById('btnTestGemini');
+        const resBox = document.getElementById('geminiTestResult');
+        const apiKey = document.getElementById('geminiApiKeyInput').value.trim();
+        const model = document.getElementById('geminiModelSelect').value;
+        const token = document.querySelector('#geminiSettingsForm input[name="__RequestVerificationToken"]').value;
+
+        btn.disabled = true;
+        resBox.className = 'rounded-lg p-3 text-xs font-medium border bg-slate-50 border-slate-200 text-slate-600';
+        resBox.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang gửi yêu cầu kiểm tra tới Google Gemini API...';
+        resBox.classList.remove('hidden');
+
+        try {
+            const resp = await fetch('/AiAssistant/TestGemini', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify({ apiKey, model })
+            });
+            const data = await resp.json();
+            if (data.success) {
+                resBox.className = 'rounded-lg p-3 text-xs font-medium border bg-emerald-50 border-emerald-200 text-emerald-800';
+                resBox.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> ${data.message}`;
+            } else {
+                resBox.className = 'rounded-lg p-3 text-xs font-medium border bg-red-50 border-red-200 text-red-700';
+                resBox.innerHTML = `<i class="fa-solid fa-circle-exclamation text-red-600 mr-1"></i> ${data.message}`;
+            }
+        } catch (err) {
+            resBox.className = 'rounded-lg p-3 text-xs font-medium border bg-red-50 border-red-200 text-red-700';
+            resBox.textContent = 'Không thể kết nối tới máy chủ ứng dụng.';
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function formatAiText(text) {
+        const escaped = (text || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+        return escaped
+            .replace(/\*\*(.+?)\*\*/g, '<strong class="text-slate-900">$1</strong>')
+            .replace(/`(.+?)`/g, '<code class="font-mono bg-slate-100 text-brand-primary px-1 py-0.5 rounded text-[11px]">$1</code>')
+            .replace(/\*(.+?)\*/g, '<em>$1</em>')
+            .replace(/\n/g, '<br>');
+    }
+
+    function appendMessage(role, htmlContent, meta) {
+        const box = document.getElementById('aiChatMessages');
+        const wrap = document.createElement('div');
+        if (role === 'user') {
+            wrap.className = 'flex justify-end';
+            wrap.innerHTML = `
+                <div class="bg-brand-primary text-white rounded-2xl rounded-tr-none px-3.5 py-2.5 shadow-xs max-w-[85%] leading-relaxed">
+                    ${htmlContent}
+                </div>
+            `;
+        } else {
+            wrap.className = 'flex items-start gap-2.5';
+            wrap.innerHTML = `
+                <div class="w-8 h-8 rounded-lg bg-brand-navy text-sky-400 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-none p-3.5 shadow-xs max-w-[88%] space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-brand-primary text-[11px]">${meta || '3H Auto AI'}</span>
+                    </div>
+                    <div class="text-slate-700 leading-relaxed">${htmlContent}</div>
+                </div>
+            `;
+        }
+        box.appendChild(wrap);
+        box.scrollTop = box.scrollHeight;
+        return wrap;
+    }
+
+    async function sendQuickPrompt(text) {
+        document.getElementById('aiChatInput').value = text;
+        await submitQuestion(text);
+    }
+
+    async function handleAiChatSubmit(e) {
+        e.preventDefault();
+        const input = document.getElementById('aiChatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        await submitQuestion(text);
+    }
+
+    async function submitQuestion(text) {
+        const input = document.getElementById('aiChatInput');
+        const btn = document.getElementById('aiChatSubmitBtn');
+        const token = document.querySelector('#aiChatForm input[name="__RequestVerificationToken"]').value;
+
+        input.value = '';
+        appendMessage('user', formatAiText(text));
+        const loadingNode = appendMessage('ai', '<span class="text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang phân tích dữ liệu SQL Server...</span>', 'AI đang xử lý');
+        btn.disabled = true;
+
+        try {
+            const resp = await fetch('/AiAssistant/Ask', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify({ message: text, history: aiChatHistory })
+            });
+            const data = await resp.json();
+            loadingNode.remove();
+            appendMessage('ai', formatAiText(data.reply), `${data.source} • ${data.timestamp}`);
+            aiChatHistory.push({ role: 'user', text });
+            aiChatHistory.push({ role: 'model', text: data.reply || '' });
+            if (aiChatHistory.length > 12) aiChatHistory.splice(0, 2);
+        } catch (err) {
+            loadingNode.remove();
+            appendMessage('ai', '<span class="text-red-600">Không thể kết nối tới dịch vụ AI. Vui lòng thử lại.</span>', 'Lỗi kết nối');
+        } finally {
+            btn.disabled = false;
+            input.focus();
+        }
+    }
+</script>
+}
+

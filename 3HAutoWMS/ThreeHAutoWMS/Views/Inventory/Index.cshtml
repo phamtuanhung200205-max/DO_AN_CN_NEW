@@ -1,0 +1,554 @@
+@model ThreeHAutoWMS.ViewModels.InventoryIndexViewModel
+@{
+    string FormatVnd(decimal amount) => string.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:N0} đ", amount);
+
+    var categories = new[]
+    {
+        ("all", "Tất cả vật tư"),
+        ("Phụ tùng Gầm", "Phụ tùng Gầm"),
+        ("Giảm Xóc & Treo", "Giảm Xóc & Treo"),
+        ("Hệ thống Phanh", "Hệ thống Phanh"),
+        ("Bộ Côn Ly Hợp", "Bộ Côn Ly Hợp"),
+        ("Động cơ & Điện", "Động cơ & Điện"),
+        ("Thiết bị Gara & Dầu nhớt", "Thiết bị Gara & Dầu nhớt")
+    };
+}
+
+<div class="space-y-5">
+
+    <!-- Thanh công cụ Lọc & Tìm kiếm kho -->
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <!-- Các Tab danh mục -->
+            <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+                @foreach (var (val, label) in categories)
+                {
+                    var active = Model.SelectedCategory == val;
+                    <a asp-controller="Inventory" asp-action="Index"
+                       asp-route-category="@val"
+                       asp-route-status="@Model.SelectedStatus"
+                       asp-route-zone="@Model.SelectedZone"
+                       asp-route-search="@Model.SearchQuery"
+                       asp-route-viewMode="@Model.ViewMode"
+                       class="px-3 py-1.5 rounded-lg transition @(active ? "bg-brand-primary text-white shadow-xs" : "bg-slate-100 text-slate-700 hover:bg-slate-200")">
+                        @label
+                    </a>
+                }
+            </div>
+
+            <!-- Chuyển kiểu xem Bảng / Lưới & Thêm mới -->
+            <div class="flex items-center gap-2 self-end lg:self-auto">
+                <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                    <a asp-controller="Inventory" asp-action="Index"
+                       asp-route-category="@Model.SelectedCategory"
+                       asp-route-status="@Model.SelectedStatus"
+                       asp-route-zone="@Model.SelectedZone"
+                       asp-route-search="@Model.SearchQuery"
+                       asp-route-viewMode="table"
+                       class="px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1 @(Model.ViewMode == "table" ? "bg-white text-brand-primary shadow-xs font-bold" : "text-slate-600 hover:text-slate-900 font-semibold")">
+                        <i class="fa-solid fa-table-list"></i> Bảng
+                    </a>
+                    <a asp-controller="Inventory" asp-action="Index"
+                       asp-route-category="@Model.SelectedCategory"
+                       asp-route-status="@Model.SelectedStatus"
+                       asp-route-zone="@Model.SelectedZone"
+                       asp-route-search="@Model.SearchQuery"
+                       asp-route-viewMode="grid"
+                       class="px-2.5 py-1.5 rounded-md text-xs flex items-center gap-1 @(Model.ViewMode == "grid" ? "bg-white text-brand-primary shadow-xs font-bold" : "text-slate-600 hover:text-slate-900 font-semibold")">
+                        <i class="fa-solid fa-grip"></i> Thẻ
+                    </a>
+                </div>
+                <button type="button" onclick="openProductModal()"
+                        class="bg-brand-primary hover:bg-brand-dark text-white px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+                    <i class="fa-solid fa-plus"></i> Thêm Vật Tư
+                </button>
+            </div>
+        </div>
+
+        <!-- Hàng lọc chi tiết -->
+        <form asp-controller="Inventory" asp-action="Index" method="get"
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
+            <input type="hidden" name="category" value="@Model.SelectedCategory" />
+            <input type="hidden" name="viewMode" value="@Model.ViewMode" />
+
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input name="search" type="text" value="@Model.SearchQuery"
+                       placeholder="Tìm tên, mã SKU, mã OEM, dòng xe..."
+                       class="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary">
+            </div>
+
+            <select name="status" onchange="this.form.submit()"
+                    class="text-xs border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-brand-primary bg-white">
+                <option value="all" selected="@(Model.SelectedStatus == "all")">Trạng thái tồn: Tất cả</option>
+                <option value="ok" selected="@(Model.SelectedStatus == "ok")">Đủ định mức (An toàn)</option>
+                <option value="low" selected="@(Model.SelectedStatus == "low")">Sắp hết hàng (&le; Tồn tối thiểu)</option>
+                <option value="out" selected="@(Model.SelectedStatus == "out")">Hết hàng (Tồn = 0)</option>
+            </select>
+
+            <select name="zone" onchange="this.form.submit()"
+                    class="text-xs border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-brand-primary bg-white">
+                <option value="all" selected="@(Model.SelectedZone == "all")">Khu vực kệ: Tất cả khu</option>
+                <option value="Khu A" selected="@(Model.SelectedZone == "Khu A")">Khu A - Phụ tùng Gầm &amp; Treo</option>
+                <option value="Khu B" selected="@(Model.SelectedZone == "Khu B")">Khu B - Hệ thống Phanh &amp; Côn</option>
+                <option value="Khu C" selected="@(Model.SelectedZone == "Khu C")">Khu C - Động cơ &amp; Điện</option>
+                <option value="Khu D" selected="@(Model.SelectedZone == "Khu D")">Khu D - Thiết bị Gara &amp; Hóa chất</option>
+            </select>
+
+            <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 text-xs">
+                <span class="text-slate-500">Kết quả lọc:</span>
+                <div class="flex items-center gap-2">
+                    <strong class="text-brand-primary font-black">@Model.Items.Count mã vật tư</strong>
+                    <button type="submit" class="px-2 py-1 bg-brand-primary text-white rounded text-[11px] font-bold hover:bg-brand-dark">Lọc</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    @if (Model.ViewMode == "table")
+    {
+        <!-- CHẾ ĐỘ XEM 1: BẢNG QUẢN LÝ KHO CHI TIẾT -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-800 text-white uppercase text-[11px]">
+                            <th class="py-3 px-3 font-bold">Mã SKU / OEM</th>
+                            <th class="py-3 px-3 font-bold">Thiết bị / Phụ tùng</th>
+                            <th class="py-3 px-3 font-bold">Nhóm &amp; Hãng</th>
+                            <th class="py-3 px-3 font-bold">Vị trí kệ</th>
+                            <th class="py-3 px-3 font-bold text-center">Tồn kho / Định mức</th>
+                            <th class="py-3 px-3 font-bold text-right">Giá vốn nhập</th>
+                            <th class="py-3 px-3 font-bold text-center">Trạng thái</th>
+                            <th class="py-3 px-3 font-bold text-center">Điều phối / Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        @if (!Model.Items.Any())
+                        {
+                            <tr>
+                                <td colspan="8" class="py-10 text-center text-slate-400">
+                                    Không tìm thấy vật tư / phụ tùng nào khớp với bộ lọc hiện tại.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var item in Model.Items)
+                            {
+                                <tr class="hover:bg-sky-50/40 transition">
+                                    <td class="py-3 px-3">
+                                        <div class="font-mono font-black text-brand-primary text-xs">@item.Code</div>
+                                        <div class="text-[10px] font-mono text-slate-400">@item.Id</div>
+                                    </td>
+                                    <td class="py-3 px-3">
+                                        <div class="flex items-center gap-2.5">
+                                            @if (!string.IsNullOrWhiteSpace(item.Image))
+                                            {
+                                                <img src="@item.Image" alt="@item.Name" class="w-10 h-10 rounded-lg object-contain border border-slate-200 bg-white p-0.5 shrink-0">
+                                            }
+                                            else
+                                            {
+                                                <div class="w-10 h-10 rounded-lg bg-slate-100 text-brand-primary flex items-center justify-center text-base shrink-0">
+                                                    <i class="fa-solid @item.Icon"></i>
+                                                </div>
+                                            }
+                                            <div class="min-w-0">
+                                                <div class="font-bold text-slate-900 line-clamp-1">@item.Name</div>
+                                                <div class="text-[11px] text-slate-500">Xe: <span class="font-medium text-slate-700">@(string.IsNullOrWhiteSpace(item.CarModel) ? "Đa dòng xe" : item.CarModel)</span></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-3">
+                                        <div class="font-semibold text-slate-800">@item.Category</div>
+                                        <div class="text-[11px] text-slate-500 uppercase">@item.Brand</div>
+                                    </td>
+                                    <td class="py-3 px-3">
+                                        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 text-slate-800 font-mono font-bold text-[11px] border border-slate-200">
+                                            <i class="fa-solid fa-location-dot text-brand-primary text-[10px]"></i> @item.Location
+                                        </span>
+                                        <div class="text-[10px] text-slate-400 mt-0.5">@item.Zone</div>
+                                    </td>
+                                    <td class="py-3 px-3 text-center">
+                                        <div class="text-sm font-black text-slate-900">@item.Qty <span class="text-xs font-normal text-slate-500">@item.Unit</span></div>
+                                        <div class="text-[10px] text-slate-400">Định mức Min: @item.MinQty</div>
+                                    </td>
+                                    <td class="py-3 px-3 text-right">
+                                        <div class="font-bold text-slate-800">@FormatVnd(item.CostPrice)</div>
+                                        <div class="text-[10px] text-slate-400">Tổng: @FormatVnd(item.TotalValue)</div>
+                                    </td>
+                                    <td class="py-3 px-3 text-center">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border @item.StockBadgeClass">
+                                            <span class="w-1.5 h-1.5 rounded-full @item.StockDotClass"></span>
+                                            @item.StockStatusLabel
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-3 text-center">
+                                        <div class="flex items-center justify-center gap-1">
+                                            <button type="button" onclick="openTransactionModal('IN', '@item.Id')"
+                                                    class="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 font-bold text-[11px] transition"
+                                                    title="Nhập thêm vào kho">+Nhập</button>
+                                            <button type="button" onclick="openTransactionModal('OUT', '@item.Id')"
+                                                    class="px-2 py-1 rounded bg-amber-50 hover:bg-amber-600 text-amber-700 hover:text-white border border-amber-200 font-bold text-[11px] transition"
+                                                    title="Xuất vật tư khỏi kho">-Xuất</button>
+                                            <button type="button" onclick="openProductModal('@item.Id')"
+                                                    class="w-7 h-7 rounded bg-slate-100 hover:bg-brand-primary text-slate-700 hover:text-white flex items-center justify-center transition"
+                                                    title="Chỉnh sửa thông tin vật tư">
+                                                <i class="fa-solid fa-pen text-[11px]"></i>
+                                            </button>
+                                            @if (User.IsInRole("Admin"))
+                                            {
+                                                <form asp-controller="Inventory" asp-action="Delete" asp-route-id="@item.Id" method="post" class="inline"
+                                                      onsubmit="return confirm('Xác nhận xóa mã vật tư @item.Code khỏi danh mục kho?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit"
+                                                            class="w-7 h-7 rounded bg-red-50 hover:bg-red-600 text-red-600 hover:text-white flex items-center justify-center transition"
+                                                            title="Xóa mã vật tư (Chỉ Admin)">
+                                                        <i class="fa-solid fa-trash text-[11px]"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- CHẾ ĐỘ XEM 2: LƯỚI THẺ VẬT TƯ -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            @foreach (var item in Model.Items)
+            {
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden hover:shadow-lg transition flex flex-col justify-between group">
+                    <div class="relative p-4 bg-slate-50 text-center border-b border-slate-100">
+                        <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold border @item.StockBadgeClass">
+                            @item.StockStatusLabel (@item.Qty @item.Unit)
+                        </span>
+                        <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-slate-800 text-white font-mono text-[10px] font-bold">
+                            @item.Location
+                        </span>
+                        <div class="h-36 flex items-center justify-center overflow-hidden p-2 mt-4">
+                            @if (!string.IsNullOrWhiteSpace(item.Image))
+                            {
+                                <img src="@item.Image" alt="@item.Name" class="h-full w-full object-contain group-hover:scale-105 transition-transform">
+                            }
+                            else
+                            {
+                                <i class="fa-solid @item.Icon text-5xl text-slate-300 group-hover:scale-110 transition-transform"></i>
+                            }
+                        </div>
+                        <span class="inline-block text-[10px] font-bold text-slate-500 uppercase">@item.Brand • @item.Category</span>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="text-[11px] font-mono font-bold text-brand-primary">OEM: @item.Code <span class="text-slate-400 font-normal">(@item.Id)</span></div>
+                            <h4 class="text-sm font-bold text-slate-900 mt-1 line-clamp-2">@item.Name</h4>
+                            <div class="text-xs text-slate-500 mt-1">Dòng xe: <strong class="text-slate-700">@(string.IsNullOrWhiteSpace(item.CarModel) ? "Đa dòng xe" : item.CarModel)</strong></div>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-500">Giá vốn nhập:</span>
+                                <span class="font-black text-brand-primary text-sm">@FormatVnd(item.CostPrice)</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="openTransactionModal('IN', '@item.Id')"
+                                        class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+                                    + Nhập
+                                </button>
+                                <button type="button" onclick="openTransactionModal('OUT', '@item.Id')"
+                                        class="flex-1 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition">
+                                    - Xuất
+                                </button>
+                                <button type="button" onclick="openProductModal('@item.Id')"
+                                        class="p-1.5 px-2.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+</div>
+
+<!-- ================= MODAL THÊM / CHỈNH SỬA VẬT TƯ KHO ================= -->
+<div id="productModal"
+     class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-100 my-8">
+        <div class="bg-gradient-to-r from-brand-navy to-brand-primary p-5 text-white flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-white/15 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                </div>
+                <div>
+                    <h3 id="productModalTitle" class="font-black text-base uppercase tracking-wide">Khai Báo Vật Tư / Phụ Tùng Mới</h3>
+                    <p class="text-xs text-sky-200">Khai báo thông tin SKU, vị trí kệ và định mức tồn kho lưu SQL Server</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeProductModal()"
+                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form id="productForm" asp-controller="Inventory" asp-action="Save" method="post" enctype="multipart/form-data"
+              class="p-6 space-y-4 max-h-[82vh] overflow-y-auto custom-scroll">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="prodId" name="Id">
+            <input type="hidden" id="prodExistingImage" name="ExistingImage">
+            <input type="hidden" id="prodClearImage" name="ClearImage" value="false">
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Tên thiết bị / phụ tùng <span class="text-red-500">*</span></label>
+                    <input id="prodName" name="Name" type="text" required
+                           placeholder="VD: Phuộc nhún trước Toyota Vios 2014 - 2021 KYB Gas Shock"
+                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mã OEM / Part Number <span class="text-red-500">*</span></label>
+                    <input id="prodCode" name="Code" type="text" required placeholder="VD: 333338-KYB"
+                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary font-mono">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Phân nhóm vật tư <span class="text-red-500">*</span></label>
+                    <select id="prodCategory" name="Category"
+                            class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary bg-white">
+                        <option value="Giảm Xóc & Treo">Giảm Xóc &amp; Treo</option>
+                        <option value="Phụ tùng Gầm">Phụ tùng Gầm</option>
+                        <option value="Hệ thống Phanh">Hệ thống Phanh</option>
+                        <option value="Bộ Côn Ly Hợp">Bộ Côn Ly Hợp</option>
+                        <option value="Động cơ & Điện">Động cơ &amp; Điện</option>
+                        <option value="Thiết bị Gara & Dầu nhớt">Thiết bị Gara &amp; Dầu nhớt</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Thương hiệu / Hãng <span class="text-red-500">*</span></label>
+                    <input id="prodBrand" name="Brand" type="text" required placeholder="VD: KYB (Nhật Bản)"
+                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Dòng xe tương thích</label>
+                    <input id="prodCarModel" name="CarModel" type="text" placeholder="VD: Toyota Vios, Yaris"
+                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Khu vực kho</label>
+                    <select id="prodZone" name="Zone"
+                            class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary bg-white font-semibold">
+                        <option value="Khu A">Khu A (Gầm &amp; Treo)</option>
+                        <option value="Khu B">Khu B (Phanh &amp; Côn)</option>
+                        <option value="Khu C">Khu C (Động cơ &amp; Điện)</option>
+                        <option value="Khu D">Khu D (Thiết bị &amp; Nhớt)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mã Kệ - Ngăn <span class="text-red-500">*</span></label>
+                    <input id="prodLocation" name="Location" type="text" required placeholder="VD: Kệ A1-02" value="Kệ A1-01"
+                           class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary font-mono bg-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Số lượng tồn <span class="text-red-500">*</span></label>
+                    <input id="prodQty" name="Qty" type="number" min="0" required value="15"
+                           class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary font-bold bg-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Tồn tối thiểu (Min)</label>
+                    <input id="prodMinQty" name="MinQty" type="number" min="0" required value="5"
+                           class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary bg-white">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Đơn vị tính</label>
+                    <select id="prodUnit" name="Unit"
+                            class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary bg-white">
+                        <option value="Cái">Cái</option>
+                        <option value="Bộ">Bộ</option>
+                        <option value="Cặp">Cặp</option>
+                        <option value="Hộp">Hộp</option>
+                        <option value="Bình">Bình</option>
+                        <option value="Chiếc">Chiếc</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Giá vốn nhập kho (VNĐ / ĐVT) <span class="text-red-500">*</span></label>
+                    <input id="prodCostPrice" name="CostPrice" type="number" min="0" step="1000" required placeholder="VD: 1250000" value="950000"
+                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary font-semibold text-brand-primary">
+                </div>
+            </div>
+
+            <!-- Hình ảnh hoặc Icon vật tư -->
+            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3">
+                <label class="block text-xs font-bold text-slate-700 uppercase">Hình ảnh nhận diện vật tư (Tùy chọn)</label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <div>
+                        <label class="block text-[11px] text-slate-500 mb-1">Tải ảnh từ máy tính:</label>
+                        <input id="prodImageFile" name="ImageFile" type="file" accept="image/*" onchange="previewLocalFile(event)"
+                               class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-sky-100 file:text-brand-primary hover:file:bg-sky-200 cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-500 mb-1">Hoặc dán link ảnh (URL):</label>
+                        <input id="prodImageUrl" name="ImageUrl" type="text" placeholder="https://..." oninput="previewImageUrl()"
+                               class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary bg-white">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-4 pt-1">
+                    <div class="flex-1">
+                        <label class="block text-[11px] text-slate-500 mb-1">Icon kỹ thuật (nếu không dùng ảnh):</label>
+                        <select id="prodIcon" name="Icon"
+                                class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary bg-white">
+                            <option value="fa-arrows-up-down">Giảm xóc / Phuộc nhún</option>
+                            <option value="fa-ring">Bộ côn / Ly hợp / Bạc đạn</option>
+                            <option value="fa-shield-halved">Má phanh / Đĩa phanh</option>
+                            <option value="fa-car-side">Phụ tùng Gầm / Rô-tuyn</option>
+                            <option value="fa-gears">Phụ tùng Động cơ</option>
+                            <option value="fa-oil-can">Dầu nhớt &amp; Hóa chất</option>
+                            <option value="fa-screwdriver-wrench">Thiết bị Gara &amp; Dụng cụ</option>
+                            <option value="fa-bolt">Hệ thống Điện / Mô-bin</option>
+                        </select>
+                    </div>
+                    <div id="prodImagePreviewWrap" class="hidden items-center gap-2 bg-white p-1.5 rounded-lg border border-slate-200">
+                        <img id="prodImagePreview" src="" alt="Preview" class="w-12 h-12 object-contain rounded">
+                        <button type="button" onclick="clearProductImage()" class="text-xs text-red-500 hover:underline px-1" title="Xóa ảnh">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                <button type="button" onclick="closeProductModal()"
+                        class="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold transition">
+                    Hủy bỏ
+                </button>
+                <button type="submit"
+                        class="px-5 py-2.5 rounded-lg bg-brand-primary hover:bg-brand-dark text-white text-xs font-bold shadow-md flex items-center gap-2 transition">
+                    <i class="fa-solid fa-floppy-disk"></i> Lưu Vào Kho
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    async function openProductModal(productId) {
+        const modal = document.getElementById('productModal');
+        const title = document.getElementById('productModalTitle');
+        const form = document.getElementById('productForm');
+        form.reset();
+        clearProductImage(false);
+
+        if (productId) {
+            try {
+                const resp = await fetch(`/Inventory/GetItem?id=${encodeURIComponent(productId)}`);
+                if (!resp.ok) return;
+                const item = await resp.json();
+                title.textContent = `Chỉnh Sửa Thông Tin Vật Tư (${item.id})`;
+                document.getElementById('prodId').value = item.id;
+                document.getElementById('prodName').value = item.name;
+                document.getElementById('prodCode').value = item.code;
+                document.getElementById('prodCategory').value = item.category;
+                document.getElementById('prodBrand').value = item.brand;
+                document.getElementById('prodCarModel').value = item.carModel || '';
+                document.getElementById('prodZone').value = item.zone || 'Khu A';
+                document.getElementById('prodLocation').value = item.location || 'Kệ A1-01';
+                document.getElementById('prodQty').value = item.qty;
+                document.getElementById('prodMinQty').value = item.minQty;
+                document.getElementById('prodUnit').value = item.unit || 'Cái';
+                document.getElementById('prodCostPrice').value = item.costPrice || 0;
+                document.getElementById('prodIcon').value = item.icon || 'fa-gears';
+                document.getElementById('prodExistingImage').value = item.image || '';
+                document.getElementById('prodClearImage').value = 'false';
+
+                if (item.image) {
+                    if (item.image.startsWith('http')) {
+                        document.getElementById('prodImageUrl').value = item.image;
+                    }
+                    showImagePreview(item.image);
+                }
+            } catch (err) {
+                alert('Không thể tải thông tin vật tư.');
+                return;
+            }
+        } else {
+            title.textContent = 'Khai Báo Vật Tư / Phụ Tùng Mới Vào Kho';
+            document.getElementById('prodId').value = '';
+            document.getElementById('prodExistingImage').value = '';
+            document.getElementById('prodClearImage').value = 'false';
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeProductModal() {
+        const modal = document.getElementById('productModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    function previewLocalFile(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+            document.getElementById('prodImageUrl').value = '';
+            document.getElementById('prodClearImage').value = 'false';
+            showImagePreview(evt.target.result);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function previewImageUrl() {
+        const url = document.getElementById('prodImageUrl').value.trim();
+        if (url) {
+            document.getElementById('prodClearImage').value = 'false';
+            showImagePreview(url);
+        }
+    }
+
+    function showImagePreview(src) {
+        const wrap = document.getElementById('prodImagePreviewWrap');
+        const img = document.getElementById('prodImagePreview');
+        img.src = src;
+        wrap.classList.remove('hidden');
+        wrap.classList.add('flex');
+    }
+
+    function clearProductImage(markClear = true) {
+        document.getElementById('prodImageFile').value = '';
+        document.getElementById('prodImageUrl').value = '';
+        if (markClear) {
+            document.getElementById('prodClearImage').value = 'true';
+        }
+        const wrap = document.getElementById('prodImagePreviewWrap');
+        wrap.classList.add('hidden');
+        wrap.classList.remove('flex');
+    }
+
+    @if (Context.Request.Query["openCreate"] == "true")
+    {
+        <text>
+        document.addEventListener('DOMContentLoaded', () => openProductModal());
+        </text>
+    }
+</script>
+}
+

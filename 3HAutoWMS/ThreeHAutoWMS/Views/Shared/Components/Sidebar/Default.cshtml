@@ -1,0 +1,144 @@
+@model ThreeHAutoWMS.ViewModels.SidebarStatsViewModel
+@{
+    string NavClass(string controller) =>
+        string.Equals(Model.ActiveController, controller, StringComparison.OrdinalIgnoreCase)
+            ? "w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-brand-primary text-white shadow-sm transition"
+            : "w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition";
+}
+
+<aside id="appSidebar"
+       class="fixed inset-y-0 left-0 z-50 h-screen w-64 bg-brand-navy text-slate-300 flex flex-col shrink-0 transition-transform duration-300 -translate-x-full lg:translate-x-0 border-r border-slate-800 no-print">
+
+    <!-- Logo & Tên hệ thống (cố định phía trên) -->
+    <div class="shrink-0">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between gap-2">
+            <a asp-controller="Dashboard" asp-action="Index" class="flex items-center gap-2.5 min-w-0">
+                <div class="bg-white px-2 py-1 rounded-lg shadow-sm shrink-0">
+                    <img src="~/images/logo.png" alt="3H AUTO" class="h-8 w-auto object-contain">
+                </div>
+                <div class="min-w-0">
+                    <div class="text-base font-black tracking-tight text-white uppercase leading-none">
+                        3H <span class="text-sky-400">AUTO</span>
+                    </div>
+                    <span class="inline-block mt-1 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">
+                        WMS KHO NỘI BỘ
+                    </span>
+                </div>
+            </a>
+            <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1.5">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Thông tin kho trực thuộc -->
+        <div class="px-4 py-3 bg-slate-900/70 border-b border-slate-800/80 text-xs">
+            <div class="flex items-center justify-between text-slate-400">
+                <span>Chi nhánh kho:</span>
+                <span class="text-emerald-400 font-semibold flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Trực tuyến
+                </span>
+            </div>
+            <div class="font-bold text-white mt-0.5 truncate">KHO SỐ 1 ĐỊA CHỈ .....</div>
+        </div>
+    </div>
+
+    <!-- Menu chức năng (tự cuộn mượt nếu màn hình thấp) -->
+    <nav class="flex-1 overflow-y-auto sidebar-scroll p-3 space-y-1 text-xs font-semibold">
+            <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">Nghiệp vụ kho</div>
+
+            <a asp-controller="Dashboard" asp-action="Index" class="@NavClass("Dashboard")">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-chart-pie w-4 text-center text-sm"></i>
+                    <span>Tổng quan kho</span>
+                </span>
+            </a>
+
+            <a asp-controller="Inventory" asp-action="Index" class="@NavClass("Inventory")">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-boxes-stacked w-4 text-center text-sm"></i>
+                    <span>Danh mục Vật tư &amp; Tồn</span>
+                </span>
+                <span class="bg-slate-800 text-sky-300 text-[10px] font-bold px-2 py-0.5 rounded-full">@Model.TotalSku</span>
+            </a>
+
+            <a asp-controller="Transactions" asp-action="Index" class="@NavClass("Transactions")">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-right-left w-4 text-center text-sm"></i>
+                    <span>Phiếu Nhập / Xuất kho</span>
+                </span>
+                <span class="bg-slate-800 text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full">@Model.TransactionCount</span>
+            </a>
+
+            <a asp-controller="Racks" asp-action="Index" class="@NavClass("Racks")">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-warehouse w-4 text-center text-sm"></i>
+                    <span>Sơ đồ Kệ &amp; Khu vực</span>
+                </span>
+            </a>
+
+            <a asp-controller="Alerts" asp-action="Index" class="@NavClass("Alerts")">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-triangle-exclamation w-4 text-center text-sm text-amber-400"></i>
+                    <span>Cảnh báo định mức</span>
+                </span>
+                <span class="bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[10px] font-bold px-2 py-0.5 rounded-full">@Model.LowStockCount</span>
+            </a>
+
+            <a asp-controller="Suppliers" asp-action="Index" class="@NavClass("Suppliers")">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-truck-field w-4 text-center text-sm"></i>
+                    <span>Nhà cung cấp &amp; Hãng</span>
+                </span>
+            </a>
+
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-controller="Database" asp-action="Index" class="@NavClass("Database")">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-database w-4 text-center text-sm text-sky-400"></i>
+                    <span>CSDL SQL Server</span>
+                </span>
+                <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[9px] font-bold px-1.5 py-0.5 rounded">ADMIN</span>
+            </a>
+        }
+
+        <div class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Chức năng phụ thông minh</div>
+
+        <a asp-controller="AiAssistant" asp-action="Index" class="@NavClass("AiAssistant")">
+            <span class="flex items-center gap-3">
+                <i class="fa-solid fa-robot w-4 text-center text-sm text-sky-400"></i>
+                <span>Trợ lý AI Nhập / Xuất</span>
+            </span>
+            <span class="bg-sky-500/20 text-sky-300 border border-sky-400/30 text-[9px] font-bold px-1.5 py-0.5 rounded">AI</span>
+        </a>
+    </nav>
+
+    <!-- Khối công cụ nhanh & Thông tin nội bộ (cố định phía dưới) -->
+    <div class="shrink-0 p-3 border-t border-slate-800 space-y-2 bg-brand-navy">
+        <div class="bg-slate-900/90 rounded-lg p-3 border border-slate-800 text-[11px] space-y-1.5">
+            <div class="text-slate-400 font-semibold flex items-center justify-between">
+                <span>Engine CSDL:</span>
+                <span class="text-sky-400 font-bold">SQL Server (EF Core)</span>
+            </div>
+            <div class="text-slate-400 font-semibold flex items-center justify-between">
+                <span>Vai trò:</span>
+                <span class="@(User.IsInRole("Admin") ? "text-emerald-400" : "text-sky-400") font-bold">
+                    @(User.IsInRole("Admin") ? "Quản trị viên (Admin)" : "Nhân viên (Staff)")
+                </span>
+            </div>
+            <div class="text-slate-500">Hotline kỹ thuật kho: <strong class="text-slate-300">0912345678</strong></div>
+        </div>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-controller="Database" asp-action="DownloadSqlScript"
+               class="w-full py-2 px-3 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/30 text-sky-300 text-xs font-bold flex items-center justify-center gap-2 transition">
+                <i class="fa-solid fa-file-code"></i> Tải Script SQL Server (.sql)
+            </a>
+        }
+        <a asp-controller="Inventory" asp-action="ExportCsv"
+           class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-file-csv text-emerald-400"></i> Xuất báo cáo tồn kho (CSV)
+        </a>
+    </div>
+</aside>
+

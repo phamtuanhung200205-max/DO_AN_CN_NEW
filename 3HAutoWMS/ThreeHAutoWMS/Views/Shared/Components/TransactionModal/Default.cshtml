@@ -1,0 +1,82 @@
+@model List<ThreeHAutoWMS.Models.InventoryItem>
+
+<div id="transactionModal"
+     class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-100">
+        <div id="txModalHeader" class="bg-emerald-600 p-5 text-white flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-white/15 flex items-center justify-center text-lg">
+                    <i id="txModalIcon" class="fa-solid fa-arrow-down-long"></i>
+                </div>
+                <div>
+                    <h3 id="txModalTitle" class="font-black text-base uppercase tracking-wide">Lập Phiếu Nhập Kho</h3>
+                    <p class="text-xs text-white/80">Cập nhật số lượng tồn kho tự động trong SQL Server</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeTransactionModal()"
+                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form id="transactionForm" asp-controller="Transactions" asp-action="Create" method="post" class="p-6 space-y-4">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="txType" name="Type" value="IN">
+            <input type="hidden" name="ReturnUrl" value="@Context.Request.Path@Context.Request.QueryString">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                    Chọn Vật tư / Phụ tùng <span class="text-red-500">*</span>
+                </label>
+                <select id="txProductId" name="ProductId" required
+                        class="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary bg-white font-medium">
+                    @foreach (var item in Model)
+                    {
+                        <option value="@item.Id">[@item.Code] @item.Name — (Tồn: @item.Qty @item.Unit | @item.Location)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Số lượng <span class="text-red-500">*</span></label>
+                    <input id="txQuantity" name="Qty" type="number" min="1" required value="5"
+                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Người lập phiếu <span class="text-red-500">*</span></label>
+                    <input id="txOperator" name="Operator" type="text" required value="@(User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? "Thủ kho 3H AUTO")"
+                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary">
+                </div>
+            </div>
+
+            <div>
+                <label id="txPartnerLabel" class="block text-xs font-bold text-slate-700 mb-1">
+                    Nhà cung cấp / Nguồn nhập <span class="text-red-500">*</span>
+                </label>
+                <input id="txPartner" name="Partner" type="text" required
+                       placeholder="VD: Nhà phân phối KYB Việt Nam / Xưởng Dịch vụ Gara B2"
+                       class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Ghi chú / Lý do phiếu</label>
+                <input id="txNote" name="Note" type="text"
+                       placeholder="VD: Nhập bổ sung định kỳ / Xuất lắp cho xe khách BKS 51K-889.xx"
+                       class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary">
+            </div>
+
+            <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                <button type="button" onclick="closeTransactionModal()"
+                        class="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold transition">
+                    Hủy bỏ
+                </button>
+                <button id="txSubmitBtn" type="submit"
+                        class="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase shadow-md flex items-center gap-2 transition">
+                    <i class="fa-solid fa-check"></i> Xác Nhận Phiếu
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+

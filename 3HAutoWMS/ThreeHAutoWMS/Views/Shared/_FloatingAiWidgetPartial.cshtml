@@ -1,0 +1,101 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var showFloatingAi = !string.Equals(currentController, "AiAssistant", StringComparison.OrdinalIgnoreCase);
+}
+
+@if (showFloatingAi)
+{
+    <!-- ================= BONG BÓNG CHAT TRỢ LÝ AI NỔI (MỌI TRANG) ================= -->
+    <div id="floatingAiRoot" class="fixed bottom-5 right-5 z-40 no-print flex flex-col items-end gap-3">
+
+        <!-- Cửa sổ Chat nổi -->
+        <div id="floatingAiPanel"
+             class="hidden w-[360px] max-w-[92vw] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex-col"
+             style="height: 490px;">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-brand-navy to-brand-primary px-4 py-3 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-robot text-sky-300 text-sm"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="font-black text-xs uppercase tracking-wide truncate">Trợ Lý AI Kho 3H AUTO</div>
+                        <div id="floatingAiHealthLine" class="text-[10px] text-sky-200 truncate">Đang kết nối dữ liệu SQL Server...</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <a asp-controller="AiAssistant" asp-action="Index"
+                       class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-xs transition"
+                       title="Mở bảng phân tích AI đầy đủ">
+                        <i class="fa-solid fa-up-right-from-square"></i>
+                    </a>
+                    <button type="button" onclick="toggleFloatingAi()"
+                            class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-xs transition"
+                            title="Thu gọn">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Gợi ý hỏi nhanh -->
+            <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-1">
+                <button type="button" onclick="sendFloatingAiPrompt('Nên nhập mặt hàng nào gấp và ngân sách bao nhiêu?')"
+                        class="px-2 py-1 rounded-full bg-white hover:bg-sky-50 hover:text-brand-primary border border-slate-200 text-[10px] font-semibold text-slate-700 transition">
+                    📦 Cần nhập gấp?
+                </button>
+                <button type="button" onclick="sendFloatingAiPrompt('Xem toàn bộ cảnh báo hàng hết và sắp hết')"
+                        class="px-2 py-1 rounded-full bg-white hover:bg-sky-50 hover:text-brand-primary border border-slate-200 text-[10px] font-semibold text-slate-700 transition">
+                    🚨 Cảnh báo tồn
+                </button>
+                <button type="button" onclick="sendFloatingAiPrompt('Phân tích vốn đọng và tư vấn xuất kho')"
+                        class="px-2 py-1 rounded-full bg-white hover:bg-sky-50 hover:text-brand-primary border border-slate-200 text-[10px] font-semibold text-slate-700 transition">
+                    💰 Vốn đọng
+                </button>
+                <button type="button" onclick="sendFloatingAiPrompt('Tình hình sức khỏe kho hôm nay thế nào?')"
+                        class="px-2 py-1 rounded-full bg-white hover:bg-sky-50 hover:text-brand-primary border border-slate-200 text-[10px] font-semibold text-slate-700 transition">
+                    📊 Tổng quan
+                </button>
+            </div>
+
+            <!-- Tin nhắn -->
+            <div id="floatingAiMessages" class="flex-1 p-3 space-y-2.5 overflow-y-auto custom-scroll bg-slate-50/60 text-xs">
+                <div class="flex items-start gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-brand-navy text-sky-400 flex items-center justify-center shrink-0 text-[11px]">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-xl rounded-tl-none p-2.5 shadow-xs text-slate-700 leading-relaxed max-w-[86%]">
+                        Xin chào! Bạn có thể hỏi trực tiếp về <strong>tồn kho</strong>, <strong>mã OEM</strong>, <strong>cảnh báo sắp hết</strong> hoặc <strong>tư vấn nhập/xuất</strong> ngay tại đây.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ô nhập câu hỏi -->
+            <form id="floatingAiForm" onsubmit="handleFloatingAiSubmit(event)" class="p-2.5 bg-white border-t border-slate-200">
+                @Html.AntiForgeryToken()
+                <div class="flex items-center gap-1.5">
+                    <input id="floatingAiInput" type="text" required autocomplete="off"
+                           placeholder="Hỏi AI (VD: Kiểm tra mã SN856P)..."
+                           class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-sky-100">
+                    <button id="floatingAiSendBtn" type="submit"
+                            class="px-3 py-2 rounded-lg bg-brand-primary hover:bg-brand-dark text-white text-xs font-bold transition shrink-0">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Nút Bong bóng mở Chat AI -->
+        <button type="button" onclick="toggleFloatingAi()"
+                class="relative group flex items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-brand-navy via-brand-primary to-sky-500 text-white shadow-xl hover:shadow-2xl hover:scale-105 transition border border-sky-300/40"
+                title="Hỏi trực tiếp Trợ lý AI Kho 3H AUTO">
+            <i class="fa-solid fa-robot text-base text-sky-200"></i>
+            <span class="text-xs font-black tracking-wide hidden sm:inline">Hỏi Trợ Lý AI</span>
+            <span id="floatingAiAlertDot"
+                  class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-white shadow">
+                0
+            </span>
+        </button>
+
+    </div>
+}
+

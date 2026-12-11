@@ -1,0 +1,222 @@
+@model ThreeHAutoWMS.ViewModels.DatabaseConsoleViewModel
+
+<div class="space-y-5">
+
+    <!-- Khung trạng thái kết nối SQL Server -->
+    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+            <div class="flex items-start gap-3.5">
+                <div class="w-12 h-12 rounded-xl bg-sky-50 text-brand-primary flex items-center justify-center text-2xl shrink-0 border border-sky-200">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="font-black text-base text-slate-900 uppercase">Kết Nối Cơ Sở Dữ Liệu SQL Server (@Model.DatabaseName)</h3>
+                        @if (Model.IsConnected)
+                        {
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                SQL Server: Đang kết nối trực tuyến
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">
+                                Mất kết nối SQL Server
+                            </span>
+                        }
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Instance: <code class="font-mono font-bold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded">@Model.ServerName</code>
+                        • Database: <code class="font-mono font-bold text-brand-primary bg-sky-50 px-1.5 py-0.5 rounded">@Model.DatabaseName</code>
+                        (Mở trực tiếp bằng <strong>SQL Server Management Studio - SSMS</strong>)
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <a asp-controller="Database" asp-action="DownloadSqlScript"
+                   class="px-4 py-2.5 rounded-lg bg-brand-primary hover:bg-brand-dark text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
+                    <i class="fa-solid fa-download"></i> Tải file database_3hauto_sqlserver.sql
+                </a>
+            </div>
+        </div>
+
+        <!-- Thống kê bản ghi các bảng -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+            <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="text-slate-500 font-semibold">Bảng Inventory</div>
+                    <div class="text-lg font-black text-slate-900">@Model.InventoryCount <span class="text-xs font-normal text-slate-500">dòng</span></div>
+                </div>
+                <i class="fa-solid fa-boxes-stacked text-brand-primary text-lg"></i>
+            </div>
+            <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="text-slate-500 font-semibold">Bảng Transactions</div>
+                    <div class="text-lg font-black text-slate-900">@Model.TransactionCount <span class="text-xs font-normal text-slate-500">dòng</span></div>
+                </div>
+                <i class="fa-solid fa-right-left text-emerald-600 text-lg"></i>
+            </div>
+            <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="text-slate-500 font-semibold">Bảng Suppliers</div>
+                    <div class="text-lg font-black text-slate-900">@Model.SupplierCount <span class="text-xs font-normal text-slate-500">dòng</span></div>
+                </div>
+                <i class="fa-solid fa-truck-field text-amber-600 text-lg"></i>
+            </div>
+            <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 flex items-center justify-between">
+                <div>
+                    <div class="text-slate-500 font-semibold">Bảng Users</div>
+                    <div class="text-lg font-black text-slate-900">@Model.UserCount <span class="text-xs font-normal text-slate-500">dòng</span></div>
+                </div>
+                <i class="fa-solid fa-users text-indigo-600 text-lg"></i>
+            </div>
+        </div>
+
+        <!-- Hướng dẫn mở bằng SSMS -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                <div class="font-bold text-slate-900 flex items-center gap-1.5 mb-1">
+                    <span class="w-5 h-5 rounded-full bg-brand-primary text-white text-[11px] flex items-center justify-center font-black">1</span>
+                    Kết nối bằng SSMS
+                </div>
+                <p class="text-slate-600 leading-relaxed">
+                    Mở <strong>SQL Server Management Studio (SSMS)</strong> → Server name nhập <code class="font-mono font-bold text-brand-primary">@Model.ServerName</code> → Authentication: <strong>Windows Authentication</strong>.
+                </p>
+            </div>
+            <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                <div class="font-bold text-slate-900 flex items-center gap-1.5 mb-1">
+                    <span class="w-5 h-5 rounded-full bg-brand-primary text-white text-[11px] flex items-center justify-center font-black">2</span>
+                    Đồng bộ 2 chiều thời gian thực
+                </div>
+                <p class="text-slate-600 leading-relaxed">
+                    Mọi thao tác Thêm/Sửa/Xóa vật tư, Nhà cung cấp hay Lập phiếu Nhập/Xuất trên Web được Entity Framework Core lưu trực tiếp vào Database <code class="font-mono font-bold">@Model.DatabaseName</code>.
+                </p>
+            </div>
+            <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                <div class="font-bold text-slate-900 flex items-center gap-1.5 mb-1">
+                    <span class="w-5 h-5 rounded-full bg-brand-primary text-white text-[11px] flex items-center justify-center font-black">3</span>
+                    EF Core Code-First Migrations
+                </div>
+                <p class="text-slate-600 leading-relaxed">
+                    Cấu trúc bảng được quản lý bằng <strong>EF Core Migrations</strong> trong Visual Studio (<code class="font-mono">Update-Database</code>), giúp dễ dàng triển khai sang bất kỳ máy tính nào.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trình truy vấn T-SQL trực tiếp -->
+    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <h4 class="font-black text-sm text-slate-900 uppercase flex items-center gap-2">
+                    <i class="fa-solid fa-terminal text-brand-primary"></i> Bảng Điều Khiển Truy Vấn SQL Server (T-SQL)
+                </h4>
+                <p class="text-xs text-slate-500">
+                    Các bảng trong CSDL:
+                    <code class="font-mono font-bold text-brand-primary">Inventory</code>,
+                    <code class="font-mono font-bold text-brand-primary">Transactions</code>,
+                    <code class="font-mono font-bold text-brand-primary">Suppliers</code>,
+                    <code class="font-mono font-bold text-brand-primary">Users</code>
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                <a asp-controller="Database" asp-action="Index" asp-route-sql="SELECT Id, Code, Name, Category, Location, Qty, MinQty, Unit, CostPrice FROM Inventory;"
+                   class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-sky-50 hover:text-brand-primary border border-slate-200 transition">
+                    Bảng Inventory
+                </a>
+                <a asp-controller="Database" asp-action="Index" asp-route-sql="SELECT Id, Type, ProductCode, ProductName, Qty, Unit, Partner, Operator, Time FROM Transactions ORDER BY CreatedAt DESC;"
+                   class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-sky-50 hover:text-brand-primary border border-slate-200 transition">
+                    Bảng Transactions
+                </a>
+                <a asp-controller="Database" asp-action="Index" asp-route-sql="SELECT * FROM Suppliers;"
+                   class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-sky-50 hover:text-brand-primary border border-slate-200 transition">
+                    Bảng Suppliers
+                </a>
+                <a asp-controller="Database" asp-action="Index" asp-route-sql="SELECT Id, Username, FullName, Role, CreatedAt FROM Users;"
+                   class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-sky-50 hover:text-brand-primary border border-slate-200 transition">
+                    Bảng Users
+                </a>
+            </div>
+        </div>
+
+        <form asp-controller="Database" asp-action="ExecuteQuery" method="post" class="space-y-2.5">
+            @Html.AntiForgeryToken()
+            <textarea name="sqlQuery" rows="3"
+                      class="w-full font-mono text-xs bg-slate-900 text-emerald-400 p-3.5 rounded-xl border border-slate-800 focus:outline-none focus:border-brand-primary"
+                      placeholder="Nhập câu lệnh T-SQL (SELECT, INSERT, UPDATE, DELETE)...">@Model.SqlQuery</textarea>
+            <div class="flex items-center justify-between gap-2">
+                @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+                {
+                    <span class="text-xs text-red-600 font-bold">@Model.ErrorMessage</span>
+                }
+                else
+                {
+                    <span class="text-xs text-slate-500 font-medium">@Model.SummaryMessage</span>
+                }
+                <button type="submit"
+                        class="px-4 py-2 rounded-lg bg-brand-navy hover:bg-brand-primary text-white text-xs font-bold flex items-center gap-2 shadow-xs transition shrink-0">
+                    <i class="fa-solid fa-play"></i> Thực thi lệnh T-SQL
+                </button>
+            </div>
+        </form>
+
+        <!-- Kết quả bảng SQL -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+                @if (Model.Columns.Any())
+                {
+                    <thead class="bg-slate-800 text-white uppercase text-[11px]">
+                        <tr>
+                            @foreach (var col in Model.Columns)
+                            {
+                                <th class="py-2.5 px-3 font-bold">@col</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        @if (!Model.Rows.Any())
+                        {
+                            <tr>
+                                <td colspan="@Model.Columns.Count" class="py-6 px-4 text-center text-slate-500">Không có dữ liệu trả về (0 dòng).</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var row in Model.Rows)
+                            {
+                                <tr class="hover:bg-slate-50">
+                                    @foreach (var cell in row)
+                                    {
+                                        <td class="py-2 px-3 font-mono text-slate-700">
+                                            @if (cell == null)
+                                            {
+                                                <span class="text-slate-400">NULL</span>
+                                            }
+                                            else
+                                            {
+                                                @(cell.Length > 120 ? cell.Substring(0, 120) + "..." : cell)
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                }
+                else
+                {
+                    <tbody>
+                        <tr>
+                            <td class="py-6 px-4 text-center text-slate-500">
+                                @(string.IsNullOrWhiteSpace(Model.ErrorMessage) ? "Câu lệnh đã thực thi xong." : Model.ErrorMessage)
+                            </td>
+                        </tr>
+                    </tbody>
+                }
+            </table>
+        </div>
+    </div>
+
+</div>
+

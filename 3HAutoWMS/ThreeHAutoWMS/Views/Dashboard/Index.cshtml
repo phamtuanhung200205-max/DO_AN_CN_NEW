@@ -1,0 +1,299 @@
+@model ThreeHAutoWMS.ViewModels.DashboardViewModel
+@{
+    string FormatVnd(decimal amount) => string.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:N0} đ", amount);
+}
+
+<div class="space-y-6">
+
+    <!-- Banner Kho Nội Bộ có Video nền độ mờ 45% + Dải mờ đen bên trái -->
+    <div class="relative overflow-hidden rounded-2xl bg-brand-navy text-white p-5 sm:p-8 shadow-lg">
+        <video autoplay loop muted playsinline webkit-playsinline
+               class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+               style="opacity: 0.45;">
+            <source src="~/media/Trailer.mp4" type="video/mp4">
+        </video>
+        <div class="absolute inset-0 pointer-events-none hero-dark-overlay"></div>
+
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-8 space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 bg-sky-500/20 text-sky-300 border border-sky-400/30 rounded-full text-[11px] font-bold uppercase tracking-wider">
+                        <i class="fa-solid fa-warehouse mr-1"></i> HỆ THỐNG QUẢN LÝ KHO NỘI BỘ
+                    </span>
+                    <span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 rounded-full text-[11px] font-semibold">
+                        Ca trực: KHO SỐ 1 ĐỊA CHỈ .....
+                    </span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl md:text-4xl font-black leading-tight drop-shadow-md">
+                    TRUNG TÂM ĐIỀU PHỐI &amp; QUẢN LÝ KHO <br class="hidden sm:inline">
+                    <span class="text-sky-400">THIẾT BỊ PHỤ TÙNG Ô TÔ 3H AUTO</span>
+                </h2>
+                <p class="text-slate-200 text-xs sm:text-sm leading-relaxed max-w-2xl drop-shadow">
+                    Quản lý tập trung mã vật tư (SKU/OEM), định vị kệ chứa hàng, kiểm soát số lượng tồn tối thiểu và luân chuyển nhập – xuất thiết bị, linh kiện phụ tùng cho xưởng dịch vụ &amp; đại lý.
+                </p>
+                <div class="flex flex-wrap gap-2.5 pt-1">
+                    <a asp-controller="Inventory" asp-action="Index"
+                       class="bg-brand-primary hover:bg-brand-dark text-white px-4 py-2.5 rounded-lg font-bold text-xs flex items-center gap-2 shadow-md transition">
+                        <i class="fa-solid fa-boxes-stacked"></i>
+                        <span>Tra cứu &amp; Kiểm kê vật tư</span>
+                    </a>
+                    <button type="button" onclick="openTransactionModal('IN')"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg font-bold text-xs flex items-center gap-2 shadow-md transition">
+                        <i class="fa-solid fa-file-import"></i>
+                        <span>+ Tạo phiếu Nhập kho</span>
+                    </button>
+                    <button type="button" onclick="openTransactionModal('OUT')"
+                            class="bg-white/15 hover:bg-white/25 text-white border border-white/25 px-4 py-2.5 rounded-lg font-bold text-xs flex items-center gap-2 transition">
+                        <i class="fa-solid fa-file-export"></i>
+                        <span>- Tạo phiếu Xuất kho</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Khung Tra cứu nhanh Vật tư trong kho -->
+            <div class="lg:col-span-4">
+                <form asp-controller="Inventory" asp-action="Index" method="get"
+                      class="bg-white/95 backdrop-blur-md text-slate-800 rounded-xl p-4 shadow-xl border-t-4 border-brand-primary space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black uppercase text-slate-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-barcode text-brand-primary"></i> Lọc nhanh kho theo xe / nhóm
+                        </span>
+                        <span class="text-[10px] font-semibold text-slate-400">Real-time</span>
+                    </div>
+                    <div class="space-y-2.5">
+                        <select name="category"
+                                class="w-full text-xs border border-slate-300 rounded-lg p-2 focus:border-brand-primary focus:outline-none bg-slate-50 font-medium">
+                            <option value="all">-- Tất cả nhóm thiết bị &amp; phụ tùng --</option>
+                            <option value="Phụ tùng Gầm">Phụ tùng Gầm &amp; Hệ thống lái</option>
+                            <option value="Giảm Xóc & Treo">Giảm Xóc &amp; Hệ thống treo</option>
+                            <option value="Hệ thống Phanh">Hệ thống Phanh (Bố, Đĩa, Heo dầu)</option>
+                            <option value="Bộ Côn Ly Hợp">Bộ Côn Ly Hợp &amp; Hộp số</option>
+                            <option value="Động cơ & Điện">Phụ tùng Động cơ &amp; Điện</option>
+                            <option value="Thiết bị Gara & Dầu nhớt">Thiết bị Gara &amp; Dầu nhớt</option>
+                        </select>
+                        <select name="status"
+                                class="w-full text-xs border border-slate-300 rounded-lg p-2 focus:border-brand-primary focus:outline-none bg-slate-50 font-medium">
+                            <option value="all">-- Tất cả trạng thái tồn kho --</option>
+                            <option value="ok">Đủ định mức (An toàn)</option>
+                            <option value="low">Sắp hết hàng (Cần nhập thêm)</option>
+                            <option value="out">Hết hàng trong kho (Tồn = 0)</option>
+                        </select>
+                        <button type="submit"
+                                class="w-full bg-brand-primary hover:bg-brand-dark text-white py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5 shadow">
+                            <i class="fa-solid fa-filter"></i> Xem Danh Sách Tồn Kho
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4 THẺ CHỈ SỐ KHO (KPI CARDS) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <a asp-controller="Inventory" asp-action="Index"
+           class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs hover:border-brand-primary transition block">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase">Tổng Mã Vật Tư (SKU)</span>
+                <div class="w-9 h-9 rounded-lg bg-sky-50 text-brand-primary flex items-center justify-center text-base">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                </div>
+            </div>
+            <div class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">@Model.TotalSku</div>
+            <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+                <span class="text-emerald-600 font-bold">@Model.TotalUnits.ToString("N0", new System.Globalization.CultureInfo("vi-VN"))</span> đơn vị tồn thực tế
+            </div>
+        </a>
+
+        <a asp-controller="Inventory" asp-action="Index"
+           class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs hover:border-brand-primary transition block">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase">Tổng Giá Trị Tồn Kho</span>
+                <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-base">
+                    <i class="fa-solid fa-sack-dollar"></i>
+                </div>
+            </div>
+            <div class="text-xl sm:text-2xl font-black text-emerald-600 mt-2 truncate">@FormatVnd(Model.TotalValue)</div>
+            <div class="text-[11px] text-slate-500 mt-1">Tính theo giá vốn nhập kho</div>
+        </a>
+
+        <a asp-controller="Alerts" asp-action="Index"
+           class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs hover:border-amber-500 transition block">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase">Cảnh Báo Dưới Định Mức</span>
+                <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-base">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+            </div>
+            <div class="text-2xl sm:text-3xl font-black text-amber-600 mt-2">@Model.LowStockCount</div>
+            <div class="text-[11px] text-slate-500 mt-1">
+                Trong đó <strong class="text-red-600">@Model.OutOfStockCount</strong> mã đã hết hàng
+            </div>
+        </a>
+
+        <a asp-controller="Transactions" asp-action="Index"
+           class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs hover:border-brand-primary transition block">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase">Phiếu Nhập / Xuất</span>
+                <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-base">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                </div>
+            </div>
+            <div class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">@Model.TransactionCount</div>
+            <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-2">
+                <span class="text-emerald-600 font-semibold">@Model.InTransactionCount Nhập</span> •
+                <span class="text-amber-600 font-semibold">@Model.OutTransactionCount Xuất</span>
+            </div>
+        </a>
+    </div>
+
+    <!-- KHỐI GIỮA DASHBOARD -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Phân bổ tồn kho theo Nhóm vật tư -->
+        <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 shadow-xs">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="font-black text-sm sm:text-base text-slate-900 uppercase">Tỷ Trọng Tồn Kho Theo Nhóm Vật Tư</h3>
+                    <p class="text-xs text-slate-500">Số lượng mã SKU và tổng đơn vị tồn theo từng phân nhóm kỹ thuật</p>
+                </div>
+                <a asp-controller="Inventory" asp-action="Index" class="text-xs font-bold text-brand-primary hover:underline">
+                    Chi tiết kho <i class="fa-solid fa-arrow-right ml-1"></i>
+                </a>
+            </div>
+            <div class="mt-4 space-y-3.5">
+                @foreach (var cat in Model.CategoryBreakdown)
+                {
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid @cat.Icon text-brand-primary w-4 text-center"></i>
+                                @cat.Name
+                                <span class="text-[11px] font-normal text-slate-400">(@cat.SkuCount SKU)</span>
+                            </span>
+                            <span class="font-semibold text-slate-700">
+                                @cat.TotalUnits đv • <span class="text-slate-500">@FormatVnd(cat.TotalValue)</span>
+                            </span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="@cat.ColorClass h-full rounded-full transition-all duration-500" style="width: @(Math.Max(6, cat.Percentage))%"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Cảnh báo Vật tư sắp hết -->
+        <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                        <h3 class="font-black text-sm sm:text-base text-slate-900 uppercase">Vật Tư Cần Nhập Bổ Sung</h3>
+                    </div>
+                    <a asp-controller="Alerts" asp-action="Index" class="text-xs font-bold text-amber-600 hover:underline">
+                        Xem tất cả
+                    </a>
+                </div>
+                <div class="mt-3 divide-y divide-slate-100 max-h-72 overflow-y-auto custom-scroll">
+                    @if (!Model.LowStockItems.Any())
+                    {
+                        <div class="py-8 text-center text-xs text-slate-400">
+                            <i class="fa-solid fa-circle-check text-2xl text-emerald-500 mb-2 block"></i>
+                            Toàn bộ vật tư trong kho đều đạt định mức an toàn!
+                        </div>
+                    }
+                    else
+                    {
+                        foreach (var item in Model.LowStockItems)
+                        {
+                            <div class="py-2.5 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-mono text-[11px] font-bold text-brand-primary">@item.Code</span>
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">@item.Location</span>
+                                    </div>
+                                    <div class="text-xs font-bold text-slate-800 truncate mt-0.5">@item.Name</div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border @item.StockBadgeClass">
+                                        Tồn: @item.Qty / Min: @item.MinQty
+                                    </span>
+                                    <div class="mt-1">
+                                        <button type="button" onclick="openTransactionModal('IN', '@item.Id')"
+                                                class="text-[11px] font-bold text-emerald-600 hover:underline">
+                                            + Nhập ngay
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>Hệ thống tự động cảnh báo khi Tồn &le; Định mức tối thiểu</span>
+                <button type="button" onclick="openTransactionModal('IN')" class="font-bold text-brand-primary hover:underline">
+                    + Lập phiếu nhập
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HOẠT ĐỘNG NHẬP / XUẤT KHO GẦN NHẤT -->
+    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+                <h3 class="font-black text-sm sm:text-base text-slate-900 uppercase">Hoạt Động Nhập / Xuất Kho Gần Nhất</h3>
+                <p class="text-xs text-slate-500">Nhật ký luân chuyển vật tư phụ tùng thời gian thực</p>
+            </div>
+            <a asp-controller="Transactions" asp-action="Index"
+               class="text-xs font-bold text-brand-primary hover:underline flex items-center gap-1">
+                Xem toàn bộ sổ phiếu kho <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            </a>
+        </div>
+        <div class="overflow-x-auto mt-3">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase text-[11px]">
+                        <th class="py-2.5 px-3 font-bold">Mã Phiếu</th>
+                        <th class="py-2.5 px-3 font-bold">Loại</th>
+                        <th class="py-2.5 px-3 font-bold">Vật tư / Phụ tùng</th>
+                        <th class="py-2.5 px-3 font-bold text-center">Số lượng</th>
+                        <th class="py-2.5 px-3 font-bold">Đối tác / Bộ phận</th>
+                        <th class="py-2.5 px-3 font-bold">Người lập</th>
+                        <th class="py-2.5 px-3 font-bold">Thời gian</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach (var tx in Model.RecentTransactions)
+                    {
+                        var isIn = tx.Type == "IN";
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-2.5 px-3 font-mono font-bold text-slate-800">
+                                <a asp-controller="Transactions" asp-action="Details" asp-route-id="@tx.Id" class="hover:text-brand-primary hover:underline">@tx.Id</a>
+                            </td>
+                            <td class="py-2.5 px-3">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold @(isIn ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800")">
+                                    <i class="fa-solid @(isIn ? "fa-arrow-down" : "fa-arrow-up")"></i>
+                                    @(isIn ? "NHẬP KHO" : "XUẤT KHO")
+                                </span>
+                            </td>
+                            <td class="py-2.5 px-3">
+                                <div class="font-bold text-slate-800 line-clamp-1">@tx.ProductName</div>
+                                <div class="text-[10px] font-mono text-slate-400">Mã OEM: @tx.ProductCode</div>
+                            </td>
+                            <td class="py-2.5 px-3 text-center font-black @(isIn ? "text-emerald-600" : "text-amber-600")">
+                                @(isIn ? "+" : "-")@tx.Qty @tx.Unit
+                            </td>
+                            <td class="py-2.5 px-3 text-slate-600">@tx.Partner</td>
+                            <td class="py-2.5 px-3 text-slate-600">@tx.Operator</td>
+                            <td class="py-2.5 px-3 text-slate-400 font-mono text-[11px]">@tx.Time</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
