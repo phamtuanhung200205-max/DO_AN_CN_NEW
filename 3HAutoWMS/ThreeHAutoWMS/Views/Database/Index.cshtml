@@ -11,17 +11,17 @@
                 </div>
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <h3 class="font-black text-base text-slate-900 uppercase">Kết Nối Cơ Sở Dữ Liệu SQL Server (@Model.DatabaseName)</h3>
+                        <h3 class="font-black text-base text-slate-900 uppercase">Kết Nối Cơ Sở Dữ Liệu @Model.ProviderLabel (@Model.DatabaseName)</h3>
                         @if (Model.IsConnected)
                         {
                             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
-                                SQL Server: Đang kết nối trực tuyến
+                                @Model.ProviderLabel: Đang kết nối trực tuyến
                             </span>
                         }
                         else
                         {
                             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">
-                                Mất kết nối SQL Server
+                                Mất kết nối @Model.ProviderLabel
                             </span>
                         }
                     </div>
@@ -110,7 +110,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
                 <h4 class="font-black text-sm text-slate-900 uppercase flex items-center gap-2">
-                    <i class="fa-solid fa-terminal text-brand-primary"></i> Bảng Điều Khiển Truy Vấn SQL Server (T-SQL)
+                    <i class="fa-solid fa-terminal text-brand-primary"></i> Bảng Điều Khiển Truy Vấn @Model.ProviderLabel
                 </h4>
                 <p class="text-xs text-slate-500">
                     Các bảng trong CSDL:
@@ -120,20 +120,34 @@
                     <code class="font-mono font-bold text-brand-primary">Users</code>
                 </p>
             </div>
+            @{
+                var sqlInv = Model.IsPostgreSql
+                    ? "SELECT \"Id\", \"Code\", \"Name\", \"Category\", \"Location\", \"Qty\", \"MinQty\", \"Unit\", \"CostPrice\" FROM \"Inventory\";"
+                    : "SELECT Id, Code, Name, Category, Location, Qty, MinQty, Unit, CostPrice FROM Inventory;";
+                var sqlTx = Model.IsPostgreSql
+                    ? "SELECT \"Id\", \"Type\", \"ProductCode\", \"ProductName\", \"Qty\", \"Unit\", \"Partner\", \"Operator\", \"Time\" FROM \"Transactions\" ORDER BY \"CreatedAt\" DESC;"
+                    : "SELECT Id, Type, ProductCode, ProductName, Qty, Unit, Partner, Operator, Time FROM Transactions ORDER BY CreatedAt DESC;";
+                var sqlSup = Model.IsPostgreSql
+                    ? "SELECT * FROM \"Suppliers\";"
+                    : "SELECT * FROM Suppliers;";
+                var sqlUsers = Model.IsPostgreSql
+                    ? "SELECT \"Id\", \"Username\", \"FullName\", \"Role\", \"CreatedAt\" FROM \"Users\";"
+                    : "SELECT Id, Username, FullName, Role, CreatedAt FROM Users;";
+            }
             <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                <a asp-controller="Database" asp-action="Index" asp-route-sql="SELECT Id, Code, Name, Category, Location, Qty, MinQty, Unit, CostPrice FROM Inventory;"
+                <a asp-controller="Database" asp-action="Index" asp-route-sql="@sqlInv"
                    class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-sky-50 hover:text-brand-primary border border-slate-200 transition">
                     Bảng Inventory
                 </a>
-                <a asp-controller="Database" asp-action="Index" asp-route-sql="SELECT Id, Type, ProductCode, ProductName, Qty, Unit, Partner, Operator, Time FROM Transactions ORDER BY CreatedAt DESC;"
+                <a asp-controller="Database" asp-action="Index" asp-route-sql="@sqlTx"
                    class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-sky-50 hover:text-brand-primary border border-slate-200 transition">
                     Bảng Transactions
                 </a>
-                <a asp-controller="Database" asp-action="Index" asp-route-sql="SELECT * FROM Suppliers;"
+                <a asp-controller="Database" asp-action="Index" asp-route-sql="@sqlSup"
                    class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-sky-50 hover:text-brand-primary border border-slate-200 transition">
                     Bảng Suppliers
                 </a>
-                <a asp-controller="Database" asp-action="Index" asp-route-sql="SELECT Id, Username, FullName, Role, CreatedAt FROM Users;"
+                <a asp-controller="Database" asp-action="Index" asp-route-sql="@sqlUsers"
                    class="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-sky-50 hover:text-brand-primary border border-slate-200 transition">
                     Bảng Users
                 </a>

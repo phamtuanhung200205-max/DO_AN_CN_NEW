@@ -141,7 +141,14 @@ public static class DbInitializer
 
     public static async Task InitializeAsync(AppDbContext context)
     {
-        await context.Database.MigrateAsync();
+        if (context.Database.IsNpgsql())
+        {
+            await context.Database.EnsureCreatedAsync();
+        }
+        else
+        {
+            await context.Database.MigrateAsync();
+        }
 
         // Đảm bảo tài khoản admin chuẩn hóa Role = "Admin" và có thêm tài khoản thử nghiệm vai trò Staff ("thukho")
         var adminUser = await context.Users.FirstOrDefaultAsync(u => u.Username == "admin");

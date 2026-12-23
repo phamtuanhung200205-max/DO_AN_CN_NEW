@@ -51,6 +51,8 @@ public class AlertItemViewModel
 
 public class DatabaseConsoleViewModel
 {
+    public bool IsPostgreSql { get; set; }
+    public string ProviderLabel => IsPostgreSql ? "PostgreSQL" : "SQL Server";
     public string ServerName { get; set; } = string.Empty;
     public string DatabaseName { get; set; } = string.Empty;
     public bool IsConnected { get; set; }
@@ -62,7 +64,7 @@ public class DatabaseConsoleViewModel
     public string SqlQuery { get; set; } = "SELECT Id, Code, Name, Category, Location, Qty, MinQty, Unit, CostPrice FROM Inventory;";
     public List<string> Columns { get; set; } = new();
     public List<List<string?>> Rows { get; set; } = new();
-    public string SummaryMessage { get; set; } = "Sẵn sàng thực thi câu lệnh SQL Server (T-SQL).";
+    public string SummaryMessage { get; set; } = "Sẵn sàng thực thi câu lệnh SQL.";
     public string? ErrorMessage { get; set; }
 }
 

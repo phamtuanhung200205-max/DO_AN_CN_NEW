@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using ThreeHAutoWMS.Data;
 using ThreeHAutoWMS.ViewModels;
 
@@ -23,12 +24,16 @@ public class DatabaseController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(string? sql = null)
     {
-        ViewData["PageTitle"] = "Quản Trị Cơ Sở Dữ Liệu SQL Server (3HAutoWMS)";
-        ViewData["PageSubtitle"] = "Theo dõi kết nối SQL Server (SSMS), thống kê bảng dữ liệu và thực thi truy vấn T-SQL trực tiếp";
+        var isPostgres = _db.Database.IsNpgsql();
+        var provider = isPostgres ? "PostgreSQL" : "SQL Server";
+        ViewData["PageTitle"] = $"Quản Trị Cơ Sở Dữ Liệu {provider} (3HAutoWMS)";
+        ViewData["PageSubtitle"] = $"Theo dõi kết nối {provider}, thống kê bảng dữ liệu và thực thi truy vấn SQL trực tiếp";
 
-        var query = string.IsNullOrWhiteSpace(sql)
-            ? "SELECT Id, Code, Name, Category, Location, Qty, MinQty, Unit, CostPrice FROM Inventory;"
-            : sql;
+        var defaultQuery = isPostgres
+            ? "SELECT \"Id\", \"Code\", \"Name\", \"Category\", \"Location\", \"Qty\", \"MinQty\", \"Unit\", \"CostPrice\" FROM \"Inventory\";"
+            : "SELECT Id, Code, Name, Category, Location, Qty, MinQty, Unit, CostPrice FROM Inventory;";
+
+        var query = string.IsNullOrWhiteSpace(sql) ? defaultQuery : sql;
 
         var vm = await BuildConsoleViewModelAsync(query);
         return View(vm);
@@ -38,8 +43,9 @@ public class DatabaseController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ExecuteQuery(string sqlQuery)
     {
-        ViewData["PageTitle"] = "Quản Trị Cơ Sở Dữ Liệu SQL Server (3HAutoWMS)";
-        ViewData["PageSubtitle"] = "Theo dõi kết nối SQL Server (SSMS), thống kê bảng dữ liệu và thực thi truy vấn T-SQL trực tiếp";
+        var provider = _db.Database.IsNpgsql() ? "PostgreSQL" : "SQL Server";
+        ViewData["PageTitle"] = $"Quản Trị Cơ Sở Dữ Liệu {provider} (3HAutoWMS)";
+        ViewData["PageSubtitle"] = $"Theo dõi kết nối {provider}, thống kê bảng dữ liệu và thực thi truy vấn SQL trực tiếp";
 
         var vm = await BuildConsoleViewModelAsync(sqlQuery);
         return View("Index", vm);
@@ -61,13 +67,29 @@ public class DatabaseController : Controller
 
     private async Task<DatabaseConsoleViewModel> BuildConsoleViewModelAsync(string sql)
     {
+        var isPostgres = _db.Database.IsNpgsql();
         var conn = _db.Database.GetDbConnection();
-        var builder = new SqlConnectionStringBuilder(conn.ConnectionString);
+
+        string serverName;
+        string databaseName;
+        if (isPostgres)
+        {
+            var pgBuilder = new NpgsqlConnectionStringBuilder(conn.ConnectionString);
+            serverName = pgBuilder.Host ?? "PostgreSQL Cloud";
+            databaseName = pgBuilder.Database ?? "3HAutoWMS";
+        }
+        else
+        {
+            var sqlBuilder = new SqlConnectionStringBuilder(conn.ConnectionString);
+            serverName = sqlBuilder.DataSource;
+            databaseName = sqlBuilder.InitialCatalog;
+        }
 
         var vm = new DatabaseConsoleViewModel
         {
-            ServerName = builder.DataSource,
-            DatabaseName = builder.InitialCatalog,
+            IsPostgreSql = isPostgres,
+            ServerName = serverName,
+            DatabaseName = databaseName,
             SqlQuery = sql ?? string.Empty
         };
 
@@ -93,7 +115,9 @@ public class DatabaseController : Controller
                 var trimmed = sql.TrimStart();
                 var isSelect = trimmed.StartsWith("SELECT", StringComparison.OrdinalIgnoreCase)
                                || trimmed.StartsWith("WITH", StringComparison.OrdinalIgnoreCase)
-                               || trimmed.StartsWith("EXEC", StringComparison.OrdinalIgnoreCase);
+                               || trimmed.StartsWith("EXEC", StringComparison.OrdinalIgnoreCase)
+                               || trimmed.StartsWith("SHOW", StringComparison.OrdinalIgnoreCase)
+                               || trimmed.StartsWith("EXPLAIN", StringComparison.OrdinalIgnoreCase);
 
                 if (isSelect)
                 {
@@ -113,12 +137,12 @@ public class DatabaseController : Controller
                         vm.Rows.Add(row);
                     }
 
-                    vm.SummaryMessage = $"Kết quả truy vấn SQL Server: {vm.Rows.Count} bản ghi.";
+                    vm.SummaryMessage = $"Kết quả truy vấn {vm.ProviderLabel}: {vm.Rows.Count} bản ghi.";
                 }
                 else
                 {
                     var affected = await cmd.ExecuteNonQueryAsync();
-                    vm.SummaryMessage = $"Đã thực thi câu lệnh SQL Server thành công ({affected} dòng bị ảnh hưởng).";
+                    vm.SummaryMessage = $"Đã thực thi câu lệnh {vm.ProviderLabel} thành công ({affected} dòng bị ảnh hưởng).";
 
                     // Cập nhật lại số lượng bảng sau khi thay đổi dữ liệu
                     vm.InventoryCount = await _db.InventoryItems.CountAsync();
@@ -130,7 +154,7 @@ public class DatabaseController : Controller
         }
         catch (Exception ex)
         {
-            vm.ErrorMessage = "Lỗi T-SQL: " + ex.Message;
+            vm.ErrorMessage = $"Lỗi {vm.ProviderLabel}: " + ex.Message;
             vm.SummaryMessage = string.Empty;
         }
         finally
